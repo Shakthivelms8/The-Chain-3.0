@@ -1,0 +1,204 @@
+/* ===== PAGE BASE ===== */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+}
+
+/* ===== HEADER ===== */
+.header {
+    text-align: center;
+    padding: 10px 0;
+    position: relative;
+}
+
+/* ===== PROFILE PIC ===== */
+.profile-pic {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid #8BAE8D;
+    background: radial-gradient(circle at center,
+        rgba(139,174,141,0.12) 0%,
+        rgba(15,20,18,1) 70%);
+    transition: 0.3s ease;
+}
+
+.profile-pic:hover {
+    transform: translateX(-50%) scale(1.05);
+}
+
+/* ===== MAIN LAYOUT (DESKTOP ONLY) ===== */
+.main-container {
+    display: flex;
+    flex: 1;
+}
+
+/* ===== SIGNIN BOX ===== */
+.signin-container {
+    width: 100%;
+    max-width: 350px;
+    background: var(--bg-card);
+    padding: 22px;
+    border-radius: 12px;
+    text-align: center;
+    margin: auto;
+
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+}
+
+.signin-container h1 {
+    margin-bottom: 15px;
+}
+
+/* ===== FORM ===== */
+.signin-container form {
+    display: flex;
+    flex-direction: column;
+}
+
+.signin-container label {
+    text-align: left;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.signin-container input:focus {
+    border-color: #8BAE8D;
+    box-shadow: 0 0 8px rgba(139,174,141,0.25);
+}
+
+/* ===== BUTTON ===== */
+.signin-container .btn {
+    margin-top: 12px;
+}
+
+/* ===== GOOGLE ===== */
+.g_id_signin {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+/* ===== DIVIDER ===== */
+.or-divider {
+    text-align: center;
+    margin: 10px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ===== LINKS ===== */
+.signup-redirect {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.signup-redirect a {
+    color: #9FBBA3;
+    text-decoration: none;
+}
+
+.signup-redirect a:hover {
+    text-decoration: underline;
+}
+
+.forgot-password {
+    margin-top: 8px;
+}
+
+.forgot-password a {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ===== FOOTER ===== */
+.footer {
+    text-align: center;
+    padding: 8px;
+    font-size: 0.8em;
+    color: var(--text-muted);
+}
+
+/* ================================================= */
+/* ===== MOBILE FIX (FINAL + STABLE) ===== */
+/* ================================================= */
+
+@media (max-width: 768px) {
+
+    /* 🔥 CRITICAL: disable vertical centering */
+    .center-screen {
+        display: block !important;
+        min-height: auto !important;
+    }
+
+    /* 🔥 Kill flex stretching */
+    body {
+        display: block;
+    }
+
+    /* 🔥 Remove leftover layout influence */
+    .main-container {
+        display: block;
+    }
+
+    /* 🔥 Header behaves like register */
+    .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 0;
+        margin: 0;
+    }
+
+    /* 🔥 Remove absolute positioning */
+    .profile-pic {
+        position: static;
+        transform: none;
+        width: 55px;
+        height: 55px;
+        margin: 0 auto 5px auto;
+        margin-top: 10px;
+    }
+
+    /* 🔥 Pull form up */
+    .signin-container {
+        margin: 0 auto;
+        margin-top: 50px;
+        padding: 16px;
+    }
+
+    .signin-container h1 {
+        margin: 5px 0 10px 0;
+    }
+
+    /* 🔥 Tight spacing */
+    .g_id_signin {
+        margin-bottom: 8px;
+    }
+
+    .or-divider {
+        margin: 8px 0;
+    }
+
+    .signup-redirect {
+        margin-top: 8px;
+    }
+
+    .forgot-password {
+        margin-top: 6px;
+    }
+
+    /* 🔥 Reduce bottom gap */
+    .footer {
+        margin-top: 8px;
+        padding: 5px;
+    }
+}

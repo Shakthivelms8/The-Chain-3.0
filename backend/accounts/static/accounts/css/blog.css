@@ -1,0 +1,336 @@
+/* === blog.css — Cinematic Zen Edition === */
+
+/* Global body */
+body {
+    font-family: 'Inter', sans-serif;
+    background: #0A0E0C;
+    color: #DCDCDC;
+    margin: 0;
+    padding: 40px 20px;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Background accent glows */
+body::before,
+body::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.12;
+    z-index: 0;
+}
+
+body::before {
+    width: 350px;
+    height: 350px;
+    background: #7A997D; /* jade glow */
+    top: -100px;
+    left: -100px;
+}
+
+body::after {
+    width: 450px;
+    height: 450px;
+    background: #C49B66; /* gold accent */
+    bottom: -150px;
+    right: -150px;
+}
+
+/* Container */
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+    position: relative;
+    z-index: 1;
+}
+
+/* Back Button Container */
+.back-btn-container {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 1.5rem;
+}
+
+/* Back Button */
+.back-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    background: rgba(196, 155, 102, 0.15);
+    color: #C49B66;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 500;
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(196, 155, 102, 0.25);
+    transition: all 0.3s ease;
+}
+
+.back-btn:hover {
+    background: rgba(196, 155, 102, 0.25);
+    color: #FFD700;
+    transform: translateY(-2px);
+}
+
+/* Page heading */
+h2 {
+    font-weight: 600;
+    color: #C49B66;
+    text-align: center;
+    margin-bottom: 2rem;
+    text-shadow: 0 0 8px rgba(196, 155, 102, 0.4);
+}
+
+/* Blog Container */
+#blogContainer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+}
+
+/* Blog Card */
+.card {
+    background: rgba(26, 35, 32, 0.85);
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    min-height: 180px;
+    backdrop-filter: blur(10px);
+    position: relative;
+    z-index: 2;
+
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 30px rgba(196, 155, 102, 0.25);
+}
+
+/* Card Header */
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.card-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: #C49B66;
+}
+
+.date-label {
+    font-size: 0.85rem;
+    color: #7A997D;
+}
+
+/* Card Body */
+.card-body {
+    padding: 1rem 1.2rem;
+    flex-grow: 1;
+}
+
+.card-text {
+    color: #DCDCDC;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* Modal Overlay */
+#blogModalOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+    backdrop-filter: blur(6px);
+}
+
+/* Modal Content */
+#blogModalOverlay .modal-content {
+    background: #ffffff;
+    color: #2c2c2c;
+    border-radius: 14px;
+    padding: 2rem;
+    max-width: 700px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.45);
+    border: 2px solid #7A997D;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Modal Title */
+#blogModalOverlay h4 {
+    margin-bottom: 1rem;
+    color: #C49B66;
+}
+
+/* Modal Text */
+#blogModalOverlay pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: #000000;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+/* Close Button */
+#blogModalOverlay button {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    background: none;
+    border: none;
+    font-size: 26px;
+    cursor: pointer;
+    color: #C49B66;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+#blogModalOverlay button:hover {
+    color: #FFD700;
+    transform: scale(1.1);
+}
+
+/* Loading + Empty States */
+#loadingSpinner,
+#noBlogs {
+    text-align: center;
+    margin-top: 2rem;
+    color: #7A997D;
+    font-size: 1rem;
+}
+
+/* Scrollbar (for modal) */
+#blogModalOverlay div::-webkit-scrollbar {
+    width: 8px;
+}
+
+#blogModalOverlay div::-webkit-scrollbar-thumb {
+    background: rgba(122, 153, 125, 0.4);
+    border-radius: 6px;
+}
+
+#blogModalOverlay div::-webkit-scrollbar-thumb:hover {
+    background: rgba(122, 153, 125, 0.6);
+}
+
+.journal-wrapper {
+    position: relative;
+    width: 300px;   /* same as card */
+    display: inline-block;
+}
+
+.journal-clip-stack {
+    position: absolute;
+    top: 50px;
+    left: -60px;
+    width: 160px;
+    height: 160px;
+    z-index: 0;
+}
+
+/* Base image style */
+.journal-clip-image {
+    position: absolute;
+    width: 130px;
+    background: white;
+    padding: 8px;
+    border-radius: 6px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    transition: transform 0.3s ease;
+}
+
+.journal-clip-image img {
+    width: 100%;
+    border-radius: 4px;
+    display: block;
+}
+
+/* Bottom photo */
+.clip-0 {
+    transform: rotate(-12deg);
+    left: 0;
+    top: 0;
+    z-index: 0;
+}
+
+/* Top photo */
+.clip-1 {
+    transform: rotate(-4deg);
+    left: 20px;
+    top: 15px;
+    z-index: 1;
+}
+
+.journal-wrapper:hover .journal-clip-image img {
+    transform: rotate(-4deg) scale(1.05);
+}
+
+.journal-paperclip {
+    position: absolute;
+    top: -18px;
+    left: 40px;
+    width: 36px;
+    height: 36px;
+    border: 3px solid #C49B66;
+    border-radius: 50%;
+    border-top-color: transparent;
+    border-left-color: transparent;
+    transform: rotate(45deg);
+}
+
+
+.modal-image-grid {
+    margin-top: 25px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.modal-image-item {
+    flex: 0 0 auto;
+    max-width: 45%;   /* Two images per row */
+}
+
+.modal-image-item img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 2px solid #ffffff;
+    object-fit: contain;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #blogContainer {
+        gap: 1rem;
+    }
+
+    .card {
+        width: 100%;
+        min-height: auto;
+    }
+
+    #blogModalOverlay div {
+        padding: 1.5rem;
+    }
+}

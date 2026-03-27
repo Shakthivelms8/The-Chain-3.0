@@ -1,0 +1,650 @@
+/* === dashboard.css (Cinematic Theme) === */
+
+/* Global body settings */
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background-color: #0A0E0C; /* Dark cinematic background */
+    color: #DCDCDC;
+}
+
+
+/* Container layout */
+.container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* Sidebar */
+/* Sidebar starts collapsed */
+#sidebar {
+    width: 60px;
+    background-color: #1A2320;
+    border-right: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+    transition: width 0.3s ease;
+    overflow: hidden; /* hide overflowing text */
+    z-index: 1000;
+}
+
+/* Expanded state */
+#sidebar.expanded {
+    width: 220px;
+}
+
+/* Toggle bars */
+#toggleSidebar {
+    cursor: pointer;
+    margin-bottom: 30px;
+}
+
+.bar {
+    width: 25px;
+    height: 3px;
+    background-color: #DCDCDC;
+    margin: 5px 0;
+    border-radius: 2px;
+}
+
+/* Sidebar nav */
+#sidebar-nav ul {
+    list-style: none;
+    padding: 0;
+    width: 100%;
+}
+
+#sidebar-nav li {
+    margin: 15px 0;
+}
+
+/* Links: icons + text */
+#sidebar-nav li a {
+    display: flex;
+    align-items: center; /* Align icon and text */
+    padding: 10px 15px;
+    color: #DCDCDC;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: background-color 0.2s, color 0.3s;
+    white-space: nowrap; /* Prevent text wrapping */
+}
+
+/* Text inside link */
+#sidebar-nav li a .sidebar-text {
+    margin-left: 10px;
+    opacity: 1;
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+/* Collapsed sidebar: hide text and disable link pointer */
+#sidebar:not(.expanded) #sidebar-nav li a {
+    pointer-events: none; /* disable click/hover */
+}
+
+#sidebar:not(.expanded) #sidebar-nav li a .sidebar-text {
+    opacity: 0;
+    transform: translateX(-10px);
+}
+  
+/* Hover effect */
+#sidebar-nav li a:hover {
+    background-color: #2A2A2A;
+    color: #C49B66;
+}
+
+
+/* Main content */
+#main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+/* Header */
+header#header {
+    height: 60px;
+    background-color: #1A2320;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 20px;
+    border-bottom: 1px solid #333;
+    position: relative;
+}
+
+/* Profile section */
+#profile-section {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Profile image container */
+#profile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #7A997D;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#profilee-icon {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Dropdown */
+/* === Profile Dropdown (Cinematic Zen Theme) === */
+.profile-dropdown {
+    position: absolute;
+    top: 55px;
+    right: 0;
+    width: 180px;
+    background-color: #1A2320; /* Same as header */
+    border: 1px solid #333;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition: all 0.3s ease;
+    z-index: 100;
+}
+
+/* Active (visible) state */
+.profile-dropdown.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* Dropdown item style */
+.profile-dropdown .dropdown-item {
+    display: block;
+    padding: 12px 16px;
+    color: #DCDCDC;
+    font-size: 15px;
+    text-decoration: none;
+    background-color: transparent;
+    transition: all 0.3s ease;
+}
+
+/* Hover effect — smooth cinematic glow */
+.profile-dropdown .dropdown-item:hover {
+    background-color: #2A2A2A;
+    color: #C49B66;
+    text-shadow: 0 0 6px rgba(196, 155, 102, 0.4);
+}
+
+/* Subtle border line between items */
+.profile-dropdown .dropdown-item:not(:last-child) {
+    border-bottom: 1px solid #333;
+}
+
+/* Add smooth entry shadow effect */
+.profile-dropdown.active {
+    animation: fadeSlideIn 0.3s ease forwards;
+}
+
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* Mid-section (Profile card) */
+#mid {
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+#profile-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Avatar wrapper */
+#user-profile-pic-wrapper {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin-bottom: 15px;
+}
+
+#user-profile-pic {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+#user-profile-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Full name */
+#username-below-pic {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: #DCDCDC;
+}
+
+/* Start journaling button */
+#start-journaling-btn {
+    padding: 10px 25px;
+    background-color: #C49B66;
+    color: #0A0E0C;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s, box-shadow 0.3s;
+}
+
+#start-journaling-btn:hover {
+    background-color: #FFD700;
+    box-shadow: 0 0 10px rgba(196,155,102,0.4);
+}
+
+/* ===== Lower mid-section (Animated) ===== */
+/* ===== Lower mid-section (Calm Flow Animation) ===== */
+#lower-mid {
+    margin: 10px 16px 20px 16px;
+    padding: 16px;
+    background-color: #1A2320;
+    border-radius: 12px;
+    border: 1px solid #2A3A33;
+
+    opacity: 0;
+    transform: translateY(6px);
+
+    transition: 
+        opacity 0.35s ease,
+        transform 0.35s ease;
+
+    pointer-events: none;
+}
+
+/* ===== Visible state ===== */
+#lower-mid.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+#ambient-binary {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 65%;
+
+    width: 35%;
+    height: 100%;
+
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* glitch text */
+.glitch-char {
+    position: absolute;
+
+    font-family: monospace;
+    font-size: 14px;
+    color: #C49B66;
+
+    opacity: 0.25;
+
+    animation: glitchFade 0.6s ease-out forwards;
+}
+
+/* glitch animation */
+@keyframes glitchFade {
+    0% {
+        transform: translate(0, 0);
+        opacity: 0.4;
+    }
+    30% {
+        transform: translate(-3px, 2px);
+    }
+    60% {
+        transform: translate(2px, -2px);
+        opacity: 0.2;
+    }
+    100% {
+        transform: translate(0, 10px);
+        opacity: 0;
+    }
+}
+
+/* Journal buttons */
+#journal-content button {
+    padding: 8px 16px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background-color: #C49B66;
+    color: #0A0E0C;
+    transition: background-color 0.3s, box-shadow 0.3s;
+}
+
+#journal-content button:hover {
+    background-color: #FFD700;
+    box-shadow: 0 0 10px rgba(196,155,102,0.4);
+}
+
+/* Footer */
+footer {
+    text-align: center;
+    padding: 15px;
+    border-top: 1px solid #333;
+    font-size: 0.9rem;
+    color: #A8B2A5;
+}
+
+
+
+
+/* === Journal Content Cinematic Theme (Aligned) === */
+/* === Journal Content Cinematic Theme (Aligned) === */
+#journal-content {
+    background-color: #1A2320;
+    padding: 20px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch; /* Center all content horizontally */
+    gap: 15px; /* Space between elements */
+}
+
+#journal-content strong {
+    color: #DCDCDC;
+    font-size: 1.1em;
+    display: block;
+}
+
+#journal-content textarea {
+    width: 100%;
+    max-width: 850px;   /* 🔥 wider but controlled */
+    
+    min-height: 200px;
+
+    padding: 18px;
+    border-radius: 10px;
+
+    background: linear-gradient(#f5ecd7, #efe3c3);
+    color: #2b2b2b;
+    box-sizing: border-box;
+    border: 1px solid #d6c7a1;
+
+    font-family: 'Georgia', serif;
+    font-size: 16px;
+    line-height: 1.8;
+
+    resize: none;
+    outline: none;
+
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+
+    transition: box-shadow 0.2s ease, border 0.2s ease;
+}
+
+/* Focus */
+#journal-content textarea:focus {
+    border: 1px solid #C49B66;
+    box-shadow: 0 0 0 2px rgba(196, 155, 102, 0.25);
+}
+
+
+#journal-content .journal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start; /* Center buttons horizontally */
+    flex-wrap: wrap; /* Wrap buttons on smaller screens */
+}
+
+#journal-content .journal-buttons button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background-color: #C49B66;
+    color: #0A0E0C;
+    font-weight: bold;
+    transition: all 0.3s;
+}
+
+#journal-content .journal-buttons button:hover {
+    background-color: #FFD700;
+    box-shadow: 0 0 10px rgba(196,155,102,0.4);
+}
+
+#journal-content #status-msg {
+    color: #A8B2A5;
+    font-size: 0.9em;
+    margin-top: 5px;
+    text-align: center; /* Center status message */
+}
+
+/* Smoothly disable interaction & hover for disabled Save button */
+.disabled-btn {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+    pointer-events: none; /* 🧠 disables hover, clicks, and glow */
+    transition: opacity 0.3s ease;
+}
+
+/* Optional subtle hover for enabled button (matches Zen look) */
+button:not(.disabled-btn):hover {
+    opacity: 0.85;
+    transform: scale(1.02);
+    transition: all 0.3s ease;
+}
+
+.image-section {
+    margin-top: 5px;
+}
+
+
+#image-preview-container {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.image-thumb {
+    position: relative;
+    width: 90px;
+    height: 90px;
+}
+
+.image-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.delete-img {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: red;
+    color: white;
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+    text-align: center;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+/* ===== MOBILE OPTIMIZATION (FINAL + SIDEBAR FIX) ===== */
+@media (max-width: 768px) {
+
+    /* Sidebar becomes slide drawer instead of disappearing */
+    #sidebar {
+        position: fixed;
+        top: 0;
+        left: -220px; /* hidden off screen */
+        height: 100%;
+        width: 220px;
+        z-index: 1000;
+        transition: left 0.3s ease;
+    }
+
+    /* Active (visible) state */
+    #sidebar.active {
+        left: 0;
+    }
+
+    /* Hamburger always visible */
+    #toggleSidebar {
+        position: fixed;
+        top: 15px;
+        left: 15px;
+        z-index: 1100;
+    }
+
+    /* Container behaves like normal block */
+    .container {
+        display: block;
+        width: 100%;
+    }
+
+    /* Main content full width */
+    #main {
+        width: 100%;
+        padding: 0;
+    }
+
+    /* Header spacing */
+    header#header {
+        padding: 0 12px;
+    }
+
+    /* Profile section */
+    #mid {
+        padding: 20px 10px;
+    }
+
+    #profile-container {
+        width: 100%;
+        gap: 10px;
+    }
+
+    /* Avatar slightly smaller */
+    #user-profile-pic-wrapper {
+        width: 110px;
+        height: 110px;
+    }
+
+    #user-profile-pic {
+        width: 110px;
+        height: 110px;
+    }
+
+    /* Button thumb-friendly */
+    #start-journaling-btn {
+        width: 70%;
+        padding: 12px;
+    }
+
+    /* Journal container */
+    #lower-mid {
+        margin: 10px;
+        padding: 14px;
+        width: auto;
+    }
+
+    /* Journal layout */
+    #journal-content {
+        gap: 10px;
+    }
+
+    /* Textarea comfortable */
+    #journal-content textarea {
+        width: 100%;
+        min-height: 160px;
+        font-size: 14px;
+    }
+
+    /* Buttons stacked */
+    #journal-content .journal-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    #journal-content .journal-buttons button {
+        width: 100%;
+    }
+
+    /* Add image button */
+    #add-image-btn {
+        width: 100%;
+    }
+
+    /* Image preview */
+    #image-preview-container {
+        justify-content: flex-start;
+    }
+
+    /* Footer */
+    footer {
+        padding: 12px;
+        font-size: 0.8rem;
+    }
+}
+
+/* ===== Overlay (background dim) ===== */
+#overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0, 0, 0, 0.5);
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity 0.3s ease;
+
+    z-index: 900;
+}
+
+/* Active state */
+#overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#overlay.active {
+    backdrop-filter: blur(2px);
+}

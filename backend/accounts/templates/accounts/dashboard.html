@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="{% static 'accounts/css/dashboard.css' %}?v={% now 'U' %}">
+</head>
+<body>
+
+<div class="container">
+    <!-- Sidebar -->
+    <div id="sidebar">
+        <div id="toggleSidebar">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+
+        <!-- Sidebar navigation -->
+        <nav id="sidebar-nav">
+            <ul style="list-style: none; padding-left: 10px; margin-top: 20px;">
+                <li><a href="{% url 'dashboard' %}"> <span class="sidebar-text">Dashboard</span></a></li>
+                <li><a href="{% url 'blogs' %}"> <span class="sidebar-text">My Journals</span></a></li>
+                <li><a href="{% url 'goalsheet' %}"> <span class="sidebar-text">Goalsheet</span></a></li>
+                <li><a href="{% url 'library' %}"> <span class="sidebar-text">The Library</span></a></li>
+                <li><a href="{% url 'reports' %}"> <span class="sidebar-text">Reports</span></a></li>
+
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main content -->
+    <div id="main">
+        <header id="header">
+            <!-- Profile section -->
+            <div id="profile-section" style="cursor: pointer; display: flex; align-items: center;">
+                <div id="profile-icon">
+                    <img id="profilee-icon" src="{{ profile_picture|default:'https://api.dicebear.com/6.x/pixel-art/png?seed='|add:username }}" alt="Profile Icon" />
+                </div>
+                <span id="username-display" style="margin-left: 10px; font-weight: bold;">{{ username }}</span>
+
+                <div id="profile-dropdown" class="profile-dropdown hidden">
+                    <a href="{% url 'settings' %}" class="dropdown-item">Settings</a>
+                    <a href="{% url 'logout' %}" class="dropdown-item">Logout</a>
+                </div>
+
+            </div>
+        </header>
+
+        <!-- Mid-section -->
+        <div id="mid">
+            <div id="profile-container" style="text-align: center;">
+                <div id="user-profile-pic-wrapper">
+                    <div id="user-profile-pic">
+                        <img id="avatar-image" src="{{ profile_picture|default:'https://api.dicebear.com/6.x/pixel-art/png?seed='|add:username }}" alt="User Avatar">
+                    </div>
+                </div>
+                <div id="username-below-pic" style="margin-bottom: 10px; font-size: 18px; font-weight: bold;">{{ full_name }}</div>
+                <button id="start-journaling-btn">Start Journaling</button>
+            </div>
+        </div>
+
+        
+
+        <!-- Lower mid-section for journaling -->
+        <div id="lower-mid">
+        </div>
+
+        <footer>
+            <p style="text-align:center; color:#555;">© {{ username }}’s Journal Space</p>
+        </footer>
+    </div>
+</div>
+<div id="overlay"></div>
+<script src="{% static 'accounts/js/dashboard.js' %}?v={% now 'U' %}"></script>
+</body>
+</html>

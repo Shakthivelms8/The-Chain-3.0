@@ -1,0 +1,677 @@
+/* === Cinematic Zen Settings Page (Balanced UI) === */
+/* ===== GLOBAL FIX FOR HORIZONTAL SCROLL ===== */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+/* ===== GLOBAL ===== */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0A0E0C;
+    color: #DCDCDC;
+    margin: 0;
+    padding: 40px;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Background glow */
+body::before,
+body::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.15;
+    z-index: 0;
+}
+
+body::before {
+    width: 350px;
+    height: 350px;
+    background: #7A997D;
+    top: -100px;
+    left: -100px;
+}
+
+body::after {
+    width: 450px;
+    height: 450px;
+    background: #C49B66;
+    bottom: -150px;
+    right: -150px;
+}
+
+/* ===== CONTAINER ===== */
+#settings-container {
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+
+    padding: 35px 45px;
+    box-sizing: border-box; /* 🔥 IMPORTANT */
+
+    background: rgba(26, 35, 32, 0.85);
+    border: 1px solid #333;
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+
+    position: relative;
+    z-index: 1;
+}
+
+
+
+/* ===== TITLE ===== */
+h1 {
+    font-size: 32px;
+    margin-bottom: 30px;
+    text-align: center;
+    color: #C49B66;
+}
+
+/* ===== SECTIONS ===== */
+.settings-section {
+    margin-bottom: 40px;
+    padding-bottom: 25px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-section h2 {
+    font-size: 20px;
+    margin-bottom: 18px;
+    color: #7A997D;
+}
+
+/* ===== PROFILE PIC ===== */
+.profile-pic-container {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.profile-pic-wrapper {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    cursor: pointer;
+}
+
+.profile-pic-wrapper img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #7A997D;
+}
+
+.edit-icon {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+
+    width: 28px;
+    height: 28px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+    cursor: pointer;
+}
+
+.edit-icon img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+}
+
+/* Hide ugly file input */
+#profile-pic-upload {
+    display: none;
+}
+
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* ===== FORM ===== */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 50px;
+    justify-items: start;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Labels */
+label {
+    margin-bottom: 6px;
+    color: #A8B2A5;
+}
+
+/* Inputs */
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    max-width: 100%; /* 🔥 REMOVE 380px LIMIT */
+
+    padding: 10px 14px;
+    box-sizing: border-box; /* 🔥 PREVENT OVERFLOW */
+
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: rgba(42, 42, 42, 0.9);
+    color: #DCDCDC;
+    font-size: 14px;
+    outline: none;
+}
+
+.form-group input:focus {
+    border-color: #7A997D;
+    box-shadow: 0 0 8px rgba(122, 153, 125, 0.3);
+}
+
+.form-group input:disabled {
+    background: rgba(255, 255, 255, 0.02);
+    color: #777;
+}
+
+/* ===== BUTTONS ===== */
+button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background-color: #C49B66;
+    color: #0A0E0C;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+button:hover:not(:disabled) {
+    background-color: #FFD700;
+    box-shadow: 0 0 10px rgba(196, 155, 102, 0.4);
+}
+
+button:disabled {
+    background: #444;
+    opacity: 0.6;
+}
+
+/* Button group */
+.button-group {
+    grid-column: span 2;
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.button-group button {
+    width: auto;
+    min-width: 90px;
+}
+
+/* Specific buttons */
+#edit-btn {
+    background-color: #7A997D;
+}
+
+#cancel-btn {
+    background-color: #8B1E1E;
+    color: white;
+}
+
+#remove-pic-btn {
+    background-color: #8B1E1E;
+    color: white;
+}
+
+/* Full width only where needed */
+.full-btn {
+    width: auto;
+    min-width: 220px;
+    padding: 12px 24px;
+}
+
+.settings-section .full-btn {
+    display: inline-block;
+    margin: 15px auto 0;
+}
+
+.settings-section h2 {
+    margin-bottom: 10px;
+}
+/* ===== PROFILE PIC DIALOG ===== */
+/* ===== OVERLAY ===== */
+/* ===== OVERLAY ===== */
+.profile-pic-dialog {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+
+  z-index: 9999;
+}
+
+/* ===== CONTENT BOX ===== */
+.dialog-content {
+  background: rgba(26, 35, 32, 0.95);
+  padding: 20px;
+  border-radius: 16px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+
+  box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+
+/* ===== CIRCULAR FRAME (THIS IS THE KEY) ===== */
+.dialog-frame {
+  width: 200px;
+  height: 200px;
+
+  border-radius: 50%;      /* 🔥 circle */
+  overflow: hidden;        /* 🔥 crop image */
+
+  position: relative;
+
+  border: 2px solid #C49B66;
+  background: #000;
+}
+
+/* ===== IMAGE ===== */
+.dialog-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  height: 100%;
+  width: auto;
+
+  cursor: grab;
+  user-select: none;
+}
+
+/* ===== BUTTONS ===== */
+.dialog-buttons {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.dialog-buttons button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Save */
+#dialog-save-btn {
+  background: #C49B66;
+  color: #0A0E0C;
+}
+
+/* Cancel */
+#dialog-cancel-btn {
+  background: #8B1E1E;
+  color: #fff;
+}
+
+
+/* ===== OVERLAY (FULL SCREEN BACKDROP) ===== */
+#verification-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 100vh; /* 🔥 ensures vertical centering */
+  isolation: isolate; /* 🔥 prevents background interference */
+
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+
+  z-index: 9999;
+}
+
+/* ===== DIALOG CARD ===== */
+.dialog-card {
+  background: rgba(26, 35, 32, 0.95);
+  border: 1px solid #333;
+  border-radius: 16px;
+
+  padding: 25px 30px;
+  width: 320px;
+  max-width: 90%; /* 🔥 responsive */
+
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+
+  text-align: center;
+  color: #DCDCDC;
+
+  animation: popupFade 0.2s ease;
+}
+
+/* ===== ANIMATION ===== */
+@keyframes popupFade {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ===== TITLE ===== */
+.dialog-card h3 {
+  margin-bottom: 10px;
+  color: #C49B66;
+}
+
+/* ===== EMAIL TEXT ===== */
+.dialog-email {
+  font-size: 14px;
+  margin-bottom: 15px;
+  color: #A8B2A5;
+  word-break: break-all;
+}
+
+/* ===== INPUTS ===== */
+.dialog-card input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+
+  border-radius: 8px;
+  border: 1px solid #444;
+
+  background: rgba(42, 42, 42, 0.9);
+  color: #DCDCDC;
+  outline: none;
+}
+
+.dialog-card input::placeholder {
+  color: #888;
+}
+
+.dialog-card input:focus {
+  border-color: #7A997D;
+  box-shadow: 0 0 6px rgba(122, 153, 125, 0.3);
+}
+
+/* ===== INPUT GROUP ===== */
+.input-group {
+  text-align: left;
+}
+
+/* ===== TOGGLE ===== */
+.show-password-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+  color: #A8B2A5;
+  cursor: pointer;
+}
+
+/* ===== MESSAGES ===== */
+.dialog-messages {
+  min-height: 40px;
+  font-size: 13px;
+  text-align: center;
+}
+
+#otp-error,
+#password-match-msg {
+  color: #ff6b6b;
+}
+
+#otp-success {
+  color: #7A997D;
+}
+
+/* ===== BUTTON CONTAINER ===== */
+.dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* ===== BASE BUTTON ===== */
+.dialog-card button {
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  width: auto; /* 🔥 prevents full-width stretch */
+}
+
+/* ===== PRIMARY ===== */
+.primary-btn {
+  background: #C49B66;
+  color: #0A0E0C;
+}
+
+.primary-btn:hover {
+  background: #FFD700;
+  transform: translateY(-1px);
+}
+
+/* ===== SECONDARY ===== */
+#send-otp-btn,
+#resend-otp-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #DCDCDC;
+}
+
+#send-otp-btn:hover,
+#resend-otp-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ===== DANGER ===== */
+.danger-btn {
+  background: #8B1E1E;
+  color: #fff;
+}
+
+.danger-btn:hover {
+  background: #C22E2E;
+}
+
+/* ===== HIDDEN ===== */
+#resend-otp-btn {
+  display: none;
+}
+
+/* ===== PASSWORD FIELD WITH TOGGLE ===== */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper input {
+  width: 100%;
+  padding-right: 70px; /* space for toggle */
+}
+
+/* Toggle inside input */
+.password-wrapper .show-password-toggle {
+  position: absolute;
+  right: 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  font-size: 12px;
+  color: #A8B2A5;
+  cursor: pointer;
+}
+
+/* Checkbox cleanup */
+.password-wrapper input[type="checkbox"] {
+  transform: scale(0.9);
+  cursor: pointer;
+}
+
+
+.dialog-img {
+  touch-action: none; /* 🔥 prevents browser interference */
+}
+/* ===== MOBILE (MODAL FIXED PROPERLY) ===== */
+/* ===== MOBILE RESPONSIVE FIX ===== */
+@media (max-width: 768px) {
+
+  /* ===== RESET GLOBAL ISSUES ===== */
+  button {
+    width: auto; /* 🔥 STOP global stretching */
+  }
+
+  /* ===== CONTAINER ===== */
+  body {
+    padding: 10px;
+  }
+
+  #settings-container {
+    padding: 20px 15px;
+  }
+
+  /* ===== FORCE SINGLE COLUMN ===== */
+  .form-grid {
+    display: flex;              /* 🔥 override grid completely */
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  /* ===== FIX INPUT WIDTH ===== */
+  .form-group input {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* ===== FIX OVERLAP ISSUE ===== */
+  .form-group {
+    width: 100%;
+  }
+
+  /* ===== PROFILE SECTION ===== */
+  .profile-pic-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  /* ===== BUTTON GROUP ===== */
+  .button-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .button-group button {
+    width: 100%;
+  }
+
+  /* ===== MAIN CTA BUTTON ===== */
+  .full-btn {
+    width: 100%;
+  }
+
+  /* ===== MODAL OVERLAY ===== */
+  #verification-dialog {
+    padding: 10px;
+  }
+
+  /* ===== MODAL FIX ===== */
+  .dialog-card {
+    width: 100%;
+    max-width: 100%;
+
+    padding: 16px;
+
+    border-radius: 12px;
+
+    /* 🔥 FIX OVERFLOW */
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  /* ===== FIX INPUT SIZE ===== */
+  .dialog-card input {
+    font-size: 14px;
+  }
+
+  /* ===== FIX BUTTONS IN MODAL ===== */
+  .dialog-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dialog-card button {
+    width: 100%;
+  }
+
+  /* ===== PASSWORD FIELD ===== */
+  .password-wrapper {
+    position: relative;
+  }
+
+  .password-wrapper input {
+    padding-right: 60px;
+  }
+
+  .password-wrapper .show-password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+    .dialog-frame {
+    width: 160px;
+    height: 160px;
+  }
+
+  .dialog-content {
+    width: 90%;
+    padding: 15px;
+  }
+
+}

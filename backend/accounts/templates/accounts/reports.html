@@ -1,0 +1,124 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Reflection Reports</title>
+
+<link rel="stylesheet" href="{% static 'accounts/css/reports.css' %}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+
+<a href="{% url 'dashboard' %}" class="back-btn">← Dashboard</a>
+
+<div class="container">
+
+<div class="eclipse"></div>
+
+<h1 class="page-title">Reflection Reports</h1>
+
+<div class="generate-container">
+<button id="generateBtn" class="generate-btn">Generate Report</button>
+</div>
+
+<!-- TABS -->
+
+<div class="tabs">
+
+<div class="tab active" data-tab="0">Daily</div>
+<div class="tab" data-tab="1">Weekly</div>
+<div class="tab" data-tab="2">Monthly</div>
+
+<div class="tab-slider"></div>
+
+</div>
+
+<!-- CONTENT -->
+
+<div class="slider-container">
+
+<div class="report-slider">
+
+<!-- DAILY -->
+
+<div class="report-page">
+
+<div class="tile-grid" id="dailyTiles">
+
+<div class="report-tile">
+<h3>Daily Reports</h3>
+<p>Click Generate Report to load reflections.</p>
+</div>
+
+</div>
+
+</div>
+
+<!-- WEEKLY -->
+
+<div class="report-page">
+
+<div class="tile-grid" id="weeklyTiles">
+
+<div class="report-tile">
+<h3>Weekly Reports</h3>
+<p>Click Generate Report to load reflections.</p>
+</div>
+
+</div>
+
+</div>
+
+<!-- MONTHLY -->
+
+<div class="report-page">
+
+<div class="tile-grid" id="monthlyTiles">
+
+<div class="report-tile">
+<h3>Monthly Reports</h3>
+<p>Click Generate Report to load reflections.</p>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- MODAL -->
+
+<div id="reportModal" class="modal">
+
+<div class="modal-content">
+
+<span id="modalClose" class="modal-close">×</span>
+
+<div class="journal-page">
+
+<h2 id="modalTitle">Report</h2>
+
+<div id="modalText" class="journal-text"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<script src="{% static 'accounts/js/reports.js' %}"></script>
+
+</body>
+</html>

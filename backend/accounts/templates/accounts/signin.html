@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In</title>
+
+    <link rel="stylesheet" href="{% static 'accounts/css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/signin.css' %}?v={% now 'U' %}">
+
+    <!-- JS -->
+    <script src="{% static 'accounts/js/signin.js' %}?v={% now 'U' %}"></script>
+
+    <!-- Google -->
+    <script src="https://accounts.google.com/gsi/client"></script>
+
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="profile-pic"></div>
+    </div>
+
+    <!-- MAIN (clean structure) -->
+    <div class="container center-screen">
+
+        <div class="signin-container">
+
+            <h1>Welcome Back</h1>
+
+            <!-- Google INIT -->
+            <div id="g_id_onload"
+                data-client_id="686980473368-co52ljkndl3jrd9a1iekgf8t1oftmv05.apps.googleusercontent.com"
+                data-context="signin"
+                data-ux_mode="popup"
+                data-auto_prompt="false"
+                data-callback="handleGoogleSignIn">
+            </div>
+
+            <!-- Google Button -->
+            <div class="g_id_signin"
+                data-type="standard"
+                data-shape="rectangular"
+                data-theme="outline"
+                data-text="signin_with"
+                data-size="large"
+                data-logo_alignment="left">
+            </div>
+
+            <!-- OR -->
+            <div class="or-divider"><p>OR</p></div>
+
+            <!-- FORM -->
+            <form>
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+
+                <button type="submit" class="btn">Sign In</button>
+
+                <!-- Redirect -->
+                <p class="signup-redirect">
+                    Don't have an account?
+                    <a href="{% url 'register' %}" id="goto-register">Create an account</a>
+                </p>
+            </form>
+
+            <!-- Message -->
+            <p id="google-signin-message"></p>
+
+            <!-- Forgot -->
+            <p class="forgot-password">
+                <a href="#" id="forgot-password-link">Forgot password?</a>
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        &copy; 2025 All Rights Reserved
+    </div>
+
+    <!-- Forgot Password Script -->
+    <script>
+        document.getElementById('forgot-password-link').addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = "{% url 'fgp' %}?v={% now 'U' %}";
+        });
+    </script>
+
+</body>
+</html>

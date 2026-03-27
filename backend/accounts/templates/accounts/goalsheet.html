@@ -1,0 +1,58 @@
+{% load static %}
+
+{% block content %}
+<div class="back-btn-container" style="max-width:1100px; margin: 24px auto 0;">
+    <a href="{% url 'dashboard' %}" class="back-btn">&larr; Back to Dashboard</a>
+</div>
+
+<div class="goalsheet-page" style="max-width:1100px; margin: 20px auto 80px;">
+    <!-- Left Section -->
+    <div class="goalsheet-left">
+        <h2 class="page-title">Big Picture</h2>
+
+        <!-- message (only shown when there is NO goalsheet) -->
+        <div id="no-goal-message">
+            <p>You don't have a goalsheet yet.</p>
+        </div>
+
+        <!-- Create / View button (outside the message so it doesn't vanish) -->
+        <div style="margin-top: 12px;">
+            <button id="create-goalsheet-btn" class="primary-btn">Create a Goalsheet</button>
+        </div>
+    </div>
+
+    <!-- Divider -->
+    <div class="divider-line"></div>
+
+    <!-- Right Section -->
+    <div class="goalsheet-right">
+        <!-- Editor (hidden by default) -->
+        <div id="goalsheet-editor" style="display: none;">
+            <textarea id="goal-text" placeholder="Write your goals, visions, and aspirations here..."></textarea>
+
+            <div class="btn-container" style="margin-top:12px;">
+                <!-- Primary save (AI) - JS shows/hides this -->
+                <button id="save-goalsheet-btn" class="primary-btn" style="display:none;">Save Goalsheet</button>
+                <!-- Note: the "Save with No AI" button is created by JS in edit mode (id = save-raw-btn) -->
+            </div>
+
+            <p id="goal-status" class="status-text"></p>
+        </div>
+
+        <!-- Preview (hidden by default) -->
+        <div id="goalsheet-preview" style="display: none;">
+            <div class="preview-box" id="preview-box">
+                <p id="preview-text"></p>
+            </div>
+
+            <div style="margin-top:12px;">
+                <button id="edit-goal-btn" class="secondary-btn">Edit Goalsheet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Keep CSS + JS paths the same -->
+<link rel="stylesheet" href="{% static 'accounts/css/goalsheet.css' %}?v={% now 'U' %}">
+<script src="{% static 'accounts/js/goalsheet.js' %}?v={% now 'U' %}"></script>
+{% endblock %}

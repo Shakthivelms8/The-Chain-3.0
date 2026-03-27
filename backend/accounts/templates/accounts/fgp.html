@@ -1,0 +1,90 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Forgot Password</title>
+
+  <link rel="stylesheet" href="{% static 'accounts/css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/fgp.css' %}?v={% now 'U' %}">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="profile-pic"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="container center-screen">
+
+    <div id="forgot-password-container">
+
+      <h2>Reset Password</h2>
+
+      <form id="forgot-password-form" autocomplete="off">
+
+        <!-- EMAIL -->
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="your.email@example.com" required>
+        </div>
+
+        <!-- SEND OTP -->
+        <div class="button-group">
+          <button type="button" id="send-otp-btn" class="btn">Send OTP</button>
+        </div>
+
+        <div id="status-message"></div>
+
+        <!-- OTP SECTION -->
+        <div id="otp-input-group" style="display:none;">
+          <label for="otp-input">Enter OTP</label>
+          <input type="text" id="otp-input" placeholder="Enter code" maxlength="6" inputmode="numeric">
+
+          <button type="button" id="verify-otp-btn" class="btn" style="margin-top:10px;">
+            Verify OTP
+          </button>
+        </div>
+
+        <!-- PASSWORD SECTION -->
+        <div id="password-fields-container" style="display:none;">
+
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="new-password" placeholder="Enter new password">
+            <div id="password-valid-msg" class="password-msg"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input type="password" id="confirm-password" placeholder="Confirm password">
+            <div id="password-match-msg" class="password-msg"></div>
+          </div>
+
+        </div>
+
+        <!-- RESET BUTTON -->
+        <button type="submit" id="submit-btn" class="btn" style="display:none;">
+          Reset Password
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    &copy; 2025 The Chain
+  </div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  <script src="{% static 'accounts/js/fgp.js' %}?v={% now 'U' %}"></script>
+
+</body>
+</html>

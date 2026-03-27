@@ -1,0 +1,225 @@
+/* ===== PAGE LAYOUT ===== */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--text-main);
+
+    background: linear-gradient(
+        180deg,
+        #0A0E0C 0%,
+        #0F1713 50%,
+        #0A0E0C 100%
+    );
+}
+
+/* Ambient glow */
+body::before {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 600px;
+    height: 600px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(139,174,141,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* ===== HEADER ===== */
+.header {
+    width: 100%;
+    padding: 20px;
+    position: relative;
+}
+
+.header h1 {
+    color: var(--accent);
+}
+
+/* Back button */
+.back-link {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    padding: 8px 14px;
+    text-decoration: none;
+    border-radius: 6px;
+    border: 1px solid rgba(196,155,102,0.2);
+    color: var(--text-muted);
+    transition: 0.2s;
+}
+
+.back-link:hover {
+    background: rgba(196,155,102,0.15);
+    color: var(--accent);
+}
+
+/* Profile circle */
+.profile-pic {
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    transform: translateX(-50%);
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: 2px solid #8BAE8D;
+}
+
+/* ===== MAIN WRAPPER ===== */
+.container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ===== CENTER BOX ===== */
+.center-wrapper {
+    width: 100%;
+    max-width: 500px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    padding: 25px;
+
+    background: rgba(20, 30, 26, 0.7);
+    border-radius: 12px;
+
+    border: 1px solid rgba(139,174,141,0.15);
+
+    box-shadow: 
+        0 10px 30px rgba(0,0,0,0.6),
+        0 0 20px rgba(139,174,141,0.05);
+}
+
+/* ===== GOOGLE ===== */
+.g_id_signin {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+/* ===== OR DIVIDER ===== */
+.or-divider {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.or-divider::before,
+.or-divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid var(--border);
+}
+
+.or-divider::before { margin-right: 10px; }
+.or-divider::after { margin-left: 10px; }
+
+/* ===== FORM ===== */
+form,
+#account-section,
+#verify-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Labels */
+label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* Inputs */
+input {
+    background: #0E1412;
+}
+
+/* 🔥 Restore focus glow */
+input:focus {
+    border-color: #8BAE8D;
+    box-shadow: 0 0 8px rgba(139,174,141,0.35);
+    outline: none;
+}
+
+/* ===== BUTTONS ===== */
+form .btn,
+#account-section .btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    font-size: 15px;
+}
+
+/* Secondary button */
+.signin-button {
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+}
+
+.signin-button:hover {
+    background: rgba(139,174,141,0.1);
+}
+
+/* ===== FOOTER ===== */
+.footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+
+    .center-wrapper {
+        padding: 20px;
+    }
+
+    .profile-pic {
+        width: 60px;
+        height: 60px;
+    }
+}
+
+/* ===== MOBILE HEADER FIX ===== */
+@media (max-width: 768px) {
+
+    .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+    }
+
+    .back-link {
+        position: static;
+        margin-top: 5px;
+    }
+
+    .profile-pic {
+        position: static;
+        transform: none;
+        margin-bottom: 10px;
+    }
+
+    .header h1 {
+        font-size: 1.6rem;
+    }
+}
+
+#register-form.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+}

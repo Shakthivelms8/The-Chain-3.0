@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+    <link rel="stylesheet" href="{% static 'accounts/css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/register.css' %}?v={% now 'U' %}">
+
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client"></script>
+
+    <!-- Fix referrer -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>Begin journey</h1>
+        <a href="{% url 'home' %}" class="back-link">← Back to Home</a>
+        <div class="profile-pic"></div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container">
+
+        <!-- 🔥 NEW WRAPPER (fixes empty feel) -->
+        <div class="center-wrapper">
+
+            <!-- Google INIT -->
+            <div id="g_id_onload"
+                 data-client_id="686980473368-co52ljkndl3jrd9a1iekgf8t1oftmv05.apps.googleusercontent.com"
+                 data-context="signup"
+                 data-ux_mode="popup"
+                 data-itp_support="true"
+                 data-auto_prompt="false"
+                 data-callback="handleCredentialResponse">
+            </div>
+
+            <!-- Google Button -->
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-shape="rectangular"
+                 data-theme="outline"
+                 data-text="signup_with"
+                 data-size="large"
+                 data-logo_alignment="left">
+            </div>
+
+            <!-- OR -->
+            <div class="or-divider"><span>OR</span></div>
+
+            <!-- FORM -->
+            <form id="register-form">
+                <label for="firstname">First Name:</label>
+                <input type="text" id="firstname" name="firstname" required>
+
+                <label for="lastname">Last Name:</label>
+                <input type="text" id="lastname" name="lastname" required>
+
+                <label for="email">Email Address:</label>
+                <input type="email" id="email" name="email" required>
+
+                <label for="phone">Phone Number (Optional):</label>
+                <input type="tel" id="phone" name="phone">
+
+                <button type="submit" id="submit-btn" class="btn">Submit</button>
+            </form>
+
+            <!-- VERIFICATION -->
+            <div id="verify-section" style="display: none;">
+                <h2>Email Verification</h2>
+                <p>A verification code has been sent to your email.</p>
+                <input type="text" id="verification-code" placeholder="Enter code" required>
+                <button id="verify-button" class="btn">Verify</button>            </div>
+
+            <!-- ACCOUNT CREATION -->
+            <div id="account-section" style="display: none;">
+                <h2>Create Your Account</h2>
+
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
+
+                <label for="confirm-password">Confirm Password:</label>
+                <input type="password" id="confirm-password" name="confirm-password" required>
+
+                <button id="create-account" class="btn">Create Account</button>
+            </div>
+
+            <!-- SIGN IN REDIRECT -->
+            <button id="goto-signin" class="btn signin-button">
+                Already have an account? Sign in
+            </button>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>&copy; 2025 Community Registration. All rights reserved.</p>
+    </div>
+
+    <!-- JS -->
+    <script src="{% static 'accounts/js/register.js' %}?v={% now 'U' %}"></script>
+
+    <!-- EmailJS -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script>
+        emailjs.init("zBRbT5XIlTvBaeBLA");
+
+        document.getElementById('goto-signin').onclick = function() {
+            window.location.href = "{% url 'signin' %}";
+        };
+    </script>
+
+</body>
+</html>

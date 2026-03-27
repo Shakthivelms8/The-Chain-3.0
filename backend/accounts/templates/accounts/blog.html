@@ -1,0 +1,35 @@
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+  <!-- Back Button -->
+  <div class="mb-3">
+      <a href="{% url 'dashboard' %}" class="back-btn">&larr; Back to Dashboard</a>
+  </div>
+
+  <h2>JOURNALS</h2>
+
+  <!-- Blog Container -->
+  <div id="blogContainer">
+    <!-- Blog cards injected via blog.js -->
+  </div>
+
+  <!-- Loading Spinner -->
+  <div id="loadingSpinner" class="text-center mt-4" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- No Blogs Message -->
+  <div id="noBlogs" class="text-center text-muted mt-4" style="display: none;">
+    <p>No journals saved yet. Start writing your first entry today!</p>
+  </div>
+</div>
+
+
+
+<!-- Link JS & CSS -->
+<link rel="stylesheet" href="{% static 'accounts/css/blog.css' %}?v={% now 'U' %}">
+<script src="{% static 'accounts/js/blog.js' %}?v={% now 'U' %}"></script>
+{% endblock %}
