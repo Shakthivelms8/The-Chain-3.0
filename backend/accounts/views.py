@@ -38,7 +38,7 @@ import re
 import logging
 import requests
 from django.utils import timezone
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def home_view(request):
@@ -498,6 +498,14 @@ def save_journal(request):
 
     user_profile = UserProfile.objects.get(user=request.user)
     today = timezone.localdate()
+    is_locked = Report.objects.filter(
+        user=user_profile,
+        report_type="daily",
+        reference_date=today
+    ).exists()
+
+    if is_locked:
+        return JsonResponse({"error": "Journal locked"}, status=403)
 
     # Get or create today's blog
     blog, created = Blog.objects.get_or_create(
@@ -617,6 +625,12 @@ def delete_journal_image(request):
 def get_today_journal(request):
     user_profile = UserProfile.objects.get(user=request.user)
     today = timezone.localdate()
+    is_locked = Report.objects.filter(
+        user=user_profile,
+        report_type="daily",
+        reference_date=today
+    ).exists()
+    today = timezone.localdate()
     blog = Blog.objects.filter(user=user_profile, created_at__date=today).first()
 
     if blog:
@@ -630,7 +644,8 @@ def get_today_journal(request):
 
         return JsonResponse({
             "text": content,
-            "images": image_urls
+            "images": image_urls,
+            "is_locked": is_locked
         })
 
     return JsonResponse({"text": "", "images": []})
@@ -1029,12 +1044,10 @@ def get_previous_week_id(current_week_id):
     year = int(year)
     week = int(week)
 
-    # Convert to date (Monday of that week)
-    first_day = datetime.strptime(f"{year}-W{week}-1", "%Y-W%U-%w")
-
+    first_day = datetime.strptime(f"{year}-W{week}-1", "%Y-W%W-%w")
     previous_week_date = first_day - timedelta(days=7)
 
-    return previous_week_date.strftime("%Y-W%U")
+    return previous_week_date.strftime("%Y-W%W")
 
 
 def process_journal_and_generate_report(user_profile, journal_text):
@@ -1052,7 +1065,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
     today_str = today_date.strftime("%Y-%m-%d")
 
     # 🔥 WEEK ID + WEEK START
-    week_id = now.strftime("%Y-W%U")
+    week_id = now.strftime("%Y-W%W")
     week_start = today_date - timedelta(days=today_date.weekday())
 
     # =========================================
@@ -1109,157 +1122,203 @@ def process_journal_and_generate_report(user_profile, journal_text):
     week_data = update_weekly_json(user_id, entry_data)
     print(f"📊 Weekly entries: {len(week_data.get('entries', []))}")
 
-    # =========================================
-    # 📊 WEEK CHANGE DETECTION
-    # =========================================
-    current_week = week_id
-    previous_week = get_previous_week_id(current_week)
-
-    previous_week_json = os.path.join(
-        "media/reports",
-        str(user_id),
-        "weekly",
-        f"{previous_week}.json"
-    )
-
-    if today_date.weekday() == 0 and os.path.exists(previous_week_json):
-
-        print(f"📊 Detected week change → generating report for {previous_week}")
-
-        previous_week_start = week_start - timedelta(days=7)
-
-        existing_weekly = Report.objects.filter(
-            user=user_profile,
-            report_type="weekly",
-            reference_date=previous_week_start,
-            status="final"
-        ).exists()
-
-        if not existing_weekly:
-
-            import json
-            with open(previous_week_json, "r") as f:
-                prev_week_data = json.load(f)
-
-            entries = prev_week_data.get("entries", [])
-
-            existing_dates = set(e["date"] for e in entries)
-
-            week_dates = [
-                (previous_week_start + timedelta(days=i)).strftime("%Y-%m-%d")
-                for i in range(7)
-            ]
-
-            missing_dates = [d for d in week_dates if d not in existing_dates]
-            print(f"📊 Missing days: {missing_dates}")
-
-            if len(entries) > 0:
-
-                weekly_dir = os.path.join("media/reports", str(user_id), "weekly")
-                os.makedirs(weekly_dir, exist_ok=True)
-
-                weekly_file_path = os.path.join(weekly_dir, f"{previous_week}.txt")
-
-                if os.path.exists(weekly_file_path):
-                    print("⛔ Weekly file already exists, skipping")
-                else:
-                    print(f"📊 Generating weekly report for {previous_week}...")
-
-                    weekly_text = generate_weekly_report(
-                        entries,
-                        "Goals not loaded yet",
-                        "User info not loaded yet",
-                        missing_dates=missing_dates
-                    )
-
-                    with open(weekly_file_path, "w", encoding="utf-8") as f:
-                        f.write(weekly_text)
-
-                    Report.objects.update_or_create(
-                        user=user_profile,
-                        report_type="weekly",
-                        reference_date=previous_week_start,
-                        defaults={
-                            "file_path": weekly_file_path,
-                            "status": "final"
-                        }
-                    )
-
-                    print("✅ WEEKLY REPORT SAVED")
-
-                    process_monthly_report(user_profile, previous_week, weekly_text)
-
     return report_text
 
 
 def process_monthly_report(user_profile, week_id, weekly_text):
-    from datetime import timedelta
-    from django.utils import timezone
+    """
+    Updates monthly JSON with weekly summary.
+    No report generation, no calendar logic.
+    """
+
     import os
 
     user_id = user_profile.user.id
 
-    # ✅ CORRECT TIME HANDLING
-    now = timezone.localtime()
-
-    # =========================================
-    # 📊 MONTHLY JSON UPDATE
-    # =========================================
+    # -----------------------------------------
+    # 📊 UPDATE MONTHLY JSON ONLY
+    # -----------------------------------------
     weekly_entry = {
         "week": week_id,
         "summary": weekly_text
     }
 
     month_data = update_monthly_json(user_id, weekly_entry)
-    print(f"📊 Monthly entries: {len(month_data.get('entries', []))}")
 
-    # =========================================
-    # 📊 MONTHLY REPORT GENERATION
-    # =========================================
-    month_id = now.strftime("%Y-%m")
+    print(f"📊 Monthly JSON updated → {len(month_data.get('entries', []))} entries")
 
-    monthly_dir = os.path.join("media/reports", str(user_id), "monthly")
-    os.makedirs(monthly_dir, exist_ok=True)
 
-    monthly_file_path = os.path.join(monthly_dir, f"{month_id}.txt")
+@login_required
+@csrf_exempt
+def save_journal_for_date(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Invalid method"}, status=405)
 
-    month_start = now.date().replace(day=1)
+    text = request.POST.get("text", "")
+    images = request.FILES.getlist("images")
+    selected_date = request.POST.get("date")
 
-    existing_monthly = Report.objects.filter(
+    if not selected_date:
+        return JsonResponse({"error": "Date required"}, status=400)
+
+    if not text.strip() and not images:
+        return JsonResponse({"error": "Empty journal"}, status=400)
+
+    # ✅ FIRST: parse date
+    try:
+        entry_date = datetime.strptime(selected_date, "%Y-%m-%d").date()
+    except:
+        return JsonResponse({"error": "Invalid date format"}, status=400)
+
+    # ✅ THEN: get user
+    user_profile = UserProfile.objects.get(user=request.user)
+
+    # 🔒 NOW safe to check lock
+    is_locked = Report.objects.filter(
         user=user_profile,
-        report_type="monthly",
-        reference_date=month_start,
-        status="final"
+        report_type="daily",
+        reference_date=entry_date
     ).exists()
 
-    # 🔥 CALENDAR-BASED TRIGGER
-    next_week = now + timedelta(days=7)
+    if is_locked:
+        return JsonResponse({"error": "Journal locked"}, status=403)
 
-    if now.strftime("%Y-%m") != next_week.strftime("%Y-%m") and not existing_monthly:
+    # 🔥 OPTIONAL SAFETY: restrict to current week
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
 
-        if os.path.exists(monthly_file_path):
-            print("⛔ Monthly file exists, skipping")
-            return
+    if entry_date < week_start:
+        return JsonResponse({"error": "Cannot edit past weeks"}, status=403)
 
-        print("📊 Generating monthly report...")
+    # =========================================
+    # 🔥 CREATE / GET BLOG FOR THAT DATE
+    # =========================================
+    blog = Blog.objects.filter(
+        user=user_profile,
+        created_at__date=entry_date
+    ).first()
 
-        monthly_text = generate_monthly_report(
-            month_data["entries"],
-            "Goals not loaded yet",
-            "User info not loaded yet"
-        )
-
-        with open(monthly_file_path, "w", encoding="utf-8") as f:
-            f.write(monthly_text)
-
-        Report.objects.update_or_create(
+    if not blog:
+        blog = Blog.objects.create(
             user=user_profile,
-            report_type="monthly",
-            reference_date=month_start,
-            defaults={
-                "file_path": monthly_file_path,
-                "status": "final"
-            }
+            title=f"Entry {entry_date.strftime('%Y-%m-%d')}",
         )
 
-        print("✅ MONTHLY REPORT SAVED")
+        blog.created_at = timezone.make_aware(
+            datetime.combine(entry_date, datetime.min.time())
+        )
+        blog.save()
+
+    # =========================================
+    # 📄 SAVE TEXT
+    # =========================================
+    filename = f"journal_{request.user.username}_{entry_date.strftime('%Y%m%d')}.txt"
+    file_content = ContentFile(text.encode("utf-8"))
+
+    if blog.content_file:
+        blog.content_file.delete(save=False)
+
+    blog.content_file.save(filename, file_content)
+    blog.save()
+
+    # =========================================
+    # 🖼️ SAVE IMAGES
+    # =========================================
+    for img in images:
+        JournalImage.objects.create(
+            blog=blog,
+            image=img
+        )
+
+    return JsonResponse({
+        "message": "Journal saved (missed day)",
+        "file": blog.content_file.url
+    })
+
+
+@login_required
+def get_journal_by_date(request):
+    selected_date = request.GET.get("date")
+
+    if not selected_date:
+        return JsonResponse({"error": "Date required"}, status=400)
+
+    try:
+        entry_date = datetime.strptime(selected_date, "%Y-%m-%d").date()
+    except:
+        return JsonResponse({"error": "Invalid date"}, status=400)
+
+    # ✅ DEFINE THIS EARLY (FIX)
+    user_profile = UserProfile.objects.get(user=request.user)
+
+    # 🔒 LOCK CHECK
+    today = timezone.localdate()
+
+    report_exists = Report.objects.filter(
+        user=user_profile,
+        report_type="daily",
+        reference_date=entry_date
+    ).exists()
+
+    is_locked = report_exists and entry_date < today
+
+    # =========================================
+    # FETCH BLOG
+    # =========================================
+    blog = Blog.objects.filter(
+        user=user_profile,
+        created_at__date=entry_date
+    ).first()
+
+    if not blog:
+        return JsonResponse({
+            "text": "",
+            "images": [],
+            "is_locked": is_locked
+        })
+
+    # READ TEXT
+    content = ""
+    if blog.content_file:
+        with blog.content_file.open("r") as f:
+            content = f.read()
+
+    # GET IMAGES
+    images = JournalImage.objects.filter(blog=blog)
+    image_urls = [img.image.url for img in images]
+
+    return JsonResponse({
+        "text": content,
+        "images": image_urls,
+        "is_locked": is_locked
+    })
+
+
+@login_required
+def get_missed_days(request):
+    try:
+        user_profile = UserProfile.objects.get(user=request.user)
+
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+
+        missed_days = []
+
+        for i in range((today - week_start).days):
+            date = week_start + timedelta(days=i)
+
+            # 🔥 NEW LOGIC: check REPORT instead of BLOG
+            report_exists = Report.objects.filter(
+                user=user_profile,
+                report_type="daily",
+                reference_date=date
+            ).exists()
+
+            if not report_exists:
+                missed_days.append(date.strftime("%Y-%m-%d"))
+
+        return JsonResponse({"missed_days": missed_days})
+
+    except Exception as e:
+        print("❌ Missed days error:", e)
+        return JsonResponse({"error": "Internal error"}, status=500)

@@ -1,5 +1,7 @@
 /* === dashboard.css (Cinematic Theme) === */
-
+html, body {
+    overflow-x: hidden;
+}
 /* Global body settings */
 body {
     margin: 0;
@@ -504,26 +506,44 @@ button:not(.disabled-btn):hover {
     cursor: pointer;
 }
 
+#missed-days-panel {
+    background: rgba(255,255,255,0.03);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.missed-day-card {
+    padding: 8px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.missed-day-card:hover {
+    background: rgba(255,255,255,0.2);
+}
+
 /* ===== MOBILE OPTIMIZATION (FINAL + SIDEBAR FIX) ===== */
 @media (max-width: 768px) {
 
-    /* Sidebar becomes slide drawer instead of disappearing */
+    /* Sidebar becomes slide drawer */
     #sidebar {
         position: fixed;
         top: 0;
-        left: -220px; /* hidden off screen */
+        left: 0;
+        transform: translateX(-100%); /* 🔥 prevents layout shift */
         height: 100%;
         width: 220px;
         z-index: 1000;
-        transition: left 0.3s ease;
+        transition: transform 0.3s ease;
     }
 
-    /* Active (visible) state */
     #sidebar.active {
-        left: 0;
+        transform: translateX(0);
     }
 
-    /* Hamburger always visible */
     #toggleSidebar {
         position: fixed;
         top: 15px;
@@ -531,24 +551,25 @@ button:not(.disabled-btn):hover {
         z-index: 1100;
     }
 
-    /* Container behaves like normal block */
+    /* Container fix */
     .container {
         display: block;
         width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
-    /* Main content full width */
     #main {
         width: 100%;
+        max-width: 100%;
         padding: 0;
+        box-sizing: border-box;
     }
 
-    /* Header spacing */
     header#header {
         padding: 0 12px;
     }
 
-    /* Profile section */
     #mid {
         padding: 20px 10px;
     }
@@ -558,43 +579,54 @@ button:not(.disabled-btn):hover {
         gap: 10px;
     }
 
-    /* Avatar slightly smaller */
-    #user-profile-pic-wrapper {
-        width: 110px;
-        height: 110px;
-    }
-
+    #user-profile-pic-wrapper,
     #user-profile-pic {
         width: 110px;
         height: 110px;
     }
 
-    /* Button thumb-friendly */
     #start-journaling-btn {
         width: 70%;
         padding: 12px;
     }
 
-    /* Journal container */
+    /* 🔥 FIX: remove side push */
     #lower-mid {
-        margin: 10px;
+        margin: 10px 0; /* ❗ important fix */
         padding: 14px;
-        width: auto;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
-    /* Journal layout */
+    /* 🔥 STACK layout */
+    #journal-wrapper {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* 🔥 CRITICAL: allow shrinking */
+    #journal-content,
+    #missed-days-panel {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
     #journal-content {
         gap: 10px;
     }
 
-    /* Textarea comfortable */
     #journal-content textarea {
         width: 100%;
         min-height: 160px;
         font-size: 14px;
+        box-sizing: border-box;
     }
 
-    /* Buttons stacked */
     #journal-content .journal-buttons {
         flex-direction: column;
         width: 100%;
@@ -604,47 +636,45 @@ button:not(.disabled-btn):hover {
         width: 100%;
     }
 
-    /* Add image button */
     #add-image-btn {
         width: 100%;
     }
 
-    /* Image preview */
+    /* 🔥 Image overflow fix */
     #image-preview-container {
         justify-content: flex-start;
+        max-width: 100%;
     }
 
-    /* Footer */
+    #image-preview-container img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    /* 🔥 Missed days section */
+    #missed-days-panel {
+        margin-top: 15px;
+    }
+
+    #missed-days-list {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 5px;
+    }
+
+    .missed-day-item {
+        flex: 0 0 auto;
+        padding: 8px 12px;
+        background: #111;
+        border-radius: 8px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
     footer {
         padding: 12px;
         font-size: 0.8rem;
     }
-}
-
-/* ===== Overlay (background dim) ===== */
-#overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-
-    background: rgba(0, 0, 0, 0.5);
-
-    opacity: 0;
-    pointer-events: none;
-
-    transition: opacity 0.3s ease;
-
-    z-index: 900;
-}
-
-/* Active state */
-#overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-#overlay.active {
-    backdrop-filter: blur(2px);
 }

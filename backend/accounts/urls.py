@@ -54,6 +54,9 @@ urlpatterns = [
     path("api/reports/weekly/", views.get_weekly_reports),
     path("api/reports/monthly/", views.get_monthly_reports, name="monthly_reports"),
     path("api/reports/generate/", views.generate_report_now, name="generate_report_now"),
+    path("api/save-journal-for-date/", views.save_journal_for_date),
+    path("api/get-journal-by-date/", views.get_journal_by_date),
+    path("api/missed-days/", views.get_missed_days),
 
 
 
