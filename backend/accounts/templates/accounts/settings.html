@@ -8,7 +8,6 @@
 
 
     <link rel="stylesheet" href="{% static 'accounts/css/settings.css' %}?v={% now 'U' %}" />
-    <link rel="stylesheet" href="{% static 'accounts/js/settings/security.css' %}?v={% now 'U' %}">
 </head>
 
 <body>
@@ -80,6 +79,68 @@
 
         </form>
     </div>
+
+
+    <!-- Personal Info -->
+    <div class="settings-section">
+        <h2>Personal Info</h2>
+
+        <form id="personal-info-form" class="form-grid">
+
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="age" placeholder="Enter your age" />
+            </div>
+
+            <div class="form-group">
+                <label>Gender</label>
+                <select id="gender"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Occupation</label>
+                <input type="text" id="occupation" placeholder="e.g. Student, Engineer" />
+            </div>
+
+            <div class="form-group">
+                <label>Relationship Status</label>
+                <select id="relationship-status"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Sleep Pattern</label>
+                <select id="sleep-pattern"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Physical Activity</label>
+                <select id="physical-activity"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Smoking</label>
+                <select id="smoking"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Alcohol</label>
+                <select id="alcohol"></select>
+            </div>
+
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Mental State (Optional)</label>
+                <input type="text" id="mental-state" placeholder="e.g. stressed, calm, improving..." />
+            </div>
+
+            <div class="button-group">
+                <button type="button" id="personal-edit-btn">Edit</button>
+                <button type="button" id="personal-save-btn" style="display:none;">Save</button>
+                <button type="button" id="personal-cancel-btn" style="display:none;">Cancel</button>
+            </div>
+
+        </form>
+    </div>
+
 
     <!-- Security -->
     <div class="settings-section">

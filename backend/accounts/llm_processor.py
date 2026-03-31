@@ -447,12 +447,6 @@ def generate_weekly_report(week_entries, goalsheet, personal_info, missing_dates
             "role": "user",
             "content": f"""
 
-    Personal Info:
-    {personal_info}
-
-    Goalsheet:
-    {goalsheet}
-
     Weekly Entries:
     {json.dumps(week_entries, indent=2)}
 
@@ -566,19 +560,30 @@ def update_monthly_json(user_id, weekly_entry):
     return month_data
 
 
-def generate_monthly_report(weekly_entries, goals, user_info):
+def generate_monthly_report(weekly_entries, goals, user_info, history=None):
 
     system_prompt = """
     You are a life reflection AI.
 
-    Using the weekly summaries, generate a monthly report.
+    You analyze behavioral patterns over time.
 
-    Include:
-    1 Overall emotional trend
-    2 Behavioral consistency
-    3 Growth patterns across weeks
-    4 Key improvements
-    5 Areas needing attention
+    Context:
+    - Weekly summaries are the primary signal
+    - Additional user background (goals + lifestyle) is provided as hidden context
+
+    STRICT RULES:
+    - Do NOT explicitly mention goals, personal info, or user profile
+    - Do NOT reference background data directly
+    - Use it only to enhance interpretation and depth
+
+    Your task:
+    1. Identify overall emotional trends
+    2. Analyze behavioral consistency
+    3. Detect growth or regression patterns
+    4. Highlight meaningful improvements
+    5. Point out areas needing attention
+
+    Output should feel natural, reflective, and observational.
     """
 
     client = Client(
@@ -591,15 +596,33 @@ def generate_monthly_report(weekly_entries, goals, user_info):
         {
             "role": "user",
             "content": f"""
-Weekly Summaries:
-{json.dumps(weekly_entries, indent=2)}
+    Background Context (hidden, do not reference directly):
+    {{
+        "personal_info": {json.dumps(user_info)},
+        "goals": {json.dumps(goals)},
+        "profile_changes": {json.dumps(history)}
+    }}
 
-Goalsheet:
-{goals}
+    Weekly Summaries:
+    {json.dumps(weekly_entries, indent=2)}
 
-Personal Info:
-{user_info}
-"""
+    Instructions:
+    - The "Background Context" is strictly for internal reasoning
+    - NEVER mention or reference it explicitly in any form
+    - Do NOT say phrases like "based on your goals", "your profile shows", or "you changed"
+    - Do NOT reveal that background data exists
+
+    - Use background context silently to:
+        • detect shifts in behavior or mindset
+        • identify changes in patterns over time
+        • understand inconsistencies between intention and action
+
+    - Focus only on natural, experience-based observations
+    - Make insights feel inferred, not data-driven
+    - Highlight meaningful patterns, transitions, and trends
+
+    Output should feel reflective, human, and perceptive.
+    """
         }
     ]
 

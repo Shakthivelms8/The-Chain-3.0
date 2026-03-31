@@ -102,28 +102,59 @@ document.addEventListener("click", (event) => {
     }
 });
 
-const toggleButton = document.getElementById("toggleSidebar");
-const sidebar = document.getElementById("sidebar");
 
-const overlay = document.getElementById("overlay");
 
-toggleButton?.addEventListener("click", () => {
-    sidebar?.classList.toggle("expanded");
-    sidebar?.classList.toggle("closed");
-    sidebar?.classList.toggle("active");
+document.addEventListener("DOMContentLoaded", () => {
 
-    overlay?.classList.toggle("active");
+    const isMobile = window.innerWidth <= 768;
+
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+    const originalToggle = document.getElementById("toggleSidebar");
+
+    if (isMobile && originalToggle) {
+
+        // 🔥 Clone toggle for mobile
+        const mobileToggle = originalToggle.cloneNode(true);
+        mobileToggle.id = "mobileToggleSidebar";
+
+        document.body.appendChild(mobileToggle);
+
+        // Hide original (inside sidebar)
+        originalToggle.style.display = "none";
+
+        // ✅ MOBILE CLICK
+        mobileToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+
+            sidebar.classList.toggle("active");   // slide
+            sidebar.classList.add("expanded");    // 🔥 ensure content visible
+
+            overlay.classList.toggle("active");
+        });
+
+        // ✅ CLOSE HANDLER
+        overlay.addEventListener("click", () => {
+            sidebar.classList.remove("active");
+            overlay.classList.remove("active");
+        });
+
+    } else if (originalToggle) {
+
+        // ✅ DESKTOP BEHAVIOR
+        originalToggle.addEventListener("click", () => {
+
+            const isExpanded = sidebar.classList.toggle("expanded");
+
+            // 🔥 Sync overlay with sidebar state
+            if (isExpanded) {
+                overlay.classList.add("active");
+            } else {
+                overlay.classList.remove("active");
+            }
+        });
+    }
 });
-
-overlay?.addEventListener("click", () => {
-    sidebar?.classList.remove("expanded");
-    sidebar?.classList.remove("closed");
-    sidebar?.classList.remove("active");
-
-    overlay.classList.remove("active");
-});
-
-
 
 // === Journaling logic (fixed version) ===
 const startJournalingBtn = document.getElementById("start-journaling-btn");
@@ -742,7 +773,7 @@ function renderMissedDays(days) {
     container.innerHTML = "";
 
     if (days.length === 0) {
-        container.innerHTML = "<p>No missed days 🎉</p>";
+        container.innerHTML = "<p>No missed days</p>";
         return;
     }
 

@@ -39,6 +39,7 @@ import logging
 import requests
 from django.utils import timezone
 from datetime import datetime, timedelta
+from accounts.profiletracker import track_profile_change
 
 
 def home_view(request):
@@ -714,6 +715,7 @@ def save_goalsheet(request):
 
         user_profile.goalsheet_file.save(filename, file_content)
         user_profile.save()
+        track_profile_change(user_profile, "goalsheet", final_text)
 
         if no_ai:
             return JsonResponse({
@@ -1322,3 +1324,40 @@ def get_missed_days(request):
     except Exception as e:
         print("❌ Missed days error:", e)
         return JsonResponse({"error": "Internal error"}, status=500)
+
+@login_required
+@csrf_exempt  # we'll refine later if needed
+def personal_info_view(request):
+    try:
+        profile = request.user.profile
+    except UserProfile.DoesNotExist:
+        return JsonResponse({"error": "Profile not found"}, status=404)
+
+    # -----------------------
+    # GET → fetch data
+    # -----------------------
+    if request.method == "GET":
+        return JsonResponse({
+            "personal_info": profile.personal_info or {}
+        })
+
+    # -----------------------
+    # POST → save data
+    # -----------------------
+    elif request.method == "POST":
+        try:
+            data = json.loads(request.body)
+
+            # Save directly (clean + flexible)
+            profile.personal_info = data
+            profile.save()
+            # 🔥 TRACK CHANGE
+            track_profile_change(profile, "personal_info", data)
+            return JsonResponse({
+                "message": "Personal info updated successfully"
+            })
+
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=400)
+
+    return JsonResponse({"error": "Invalid request"}, status=405)

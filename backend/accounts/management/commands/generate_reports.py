@@ -12,6 +12,43 @@ from accounts.views import (
 )
 
 
+def load_goalsheet(user):
+    try:
+        if not user.goalsheet_file:
+            return ""
+
+        with user.goalsheet_file.open("r") as f:
+            content = f.read()
+
+        if isinstance(content, bytes):
+            content = content.decode("utf-8")
+
+        return content
+
+    except Exception as e:
+        return ""
+
+
+def load_profile_history(user, month_id):
+    import os
+    import json
+
+    path = os.path.join(
+        "media/profile_history",
+        str(user.user.id),
+        f"{month_id}.json"
+    )
+
+    if not os.path.exists(path):
+        return []
+
+    try:
+        with open(path, "r") as f:
+            data = json.load(f)
+        return data.get("entries", [])
+    except:
+        return []
+
 class Command(BaseCommand):
     help = "Generate daily, weekly, and monthly reports"
 
@@ -94,11 +131,8 @@ class Command(BaseCommand):
                         missing_dates = [
                             d for d in week_dates if d not in existing_dates
                         ]
-
                         weekly_text = generate_weekly_report(
                             entries,
-                            "Goals not loaded yet",
-                            "User info not loaded yet",
                             missing_dates=missing_dates
                         )
 
@@ -211,10 +245,13 @@ class Command(BaseCommand):
                         # =========================================
                         # 🔥 LLM CALL (LIGHTWEIGHT)
                         # =========================================
+                        goalsheet_text = load_goalsheet(user)
+                        history = load_profile_history(user, month_id)
                         monthly_text = generate_monthly_report(
                             [aggregated_data],
-                            "Goals not loaded yet",
-                            "User info not loaded yet"
+                            goalsheet_text,
+                            user.personal_info or {},
+                            history
                         )
 
                         # =========================================

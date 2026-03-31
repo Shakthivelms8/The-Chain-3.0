@@ -46,6 +46,7 @@ class UserProfile(models.Model):
     address = models.TextField(null=True, blank=True)
     profile_picture = models.ImageField(upload_to='profile_pics/', blank=True, null=True)
     goalsheet_file = models.FileField(upload_to='goalsheet/', blank=True, null=True)
+    personal_info = models.JSONField(default=dict, blank=True)
 
 
 

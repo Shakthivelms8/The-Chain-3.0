@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     importAccountModule();
     importProfilePicModule();
     importSecurityModule();
+    importProfileInfoModule();
 });
 
 function importAccountModule() {
@@ -80,3 +81,13 @@ function importSecurityModule() {
     document.body.appendChild(script);
 }
 
+function importProfileInfoModule() {
+    const script = document.createElement('script');
+    script.src = `/static/accounts/js/settings/profileinfo.js?v=${Date.now()}`;
+    script.onload = () => {
+        if (typeof initProfileInfoModule === 'function') {
+            initProfileInfoModule();
+        }
+    };
+    document.body.appendChild(script);
+}
