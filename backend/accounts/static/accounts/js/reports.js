@@ -79,35 +79,7 @@ window.onclick = (event) => {
 /* GENERATE BUTTON */
 /* ============================= */
 
-const generateBtn = document.getElementById("generateBtn");
 
-if (generateBtn) {
-    generateBtn.addEventListener("click", async () => {
-
-        try {
-            const response = await fetch("/api/reports/generate/", {
-                method: "POST",
-                credentials: "same-origin",   // 🔥 REQUIRED
-                headers: {
-                    "X-CSRFToken": getCSRFToken()
-                }
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                alert(err.error || "No journal for today");
-                return;
-            }
-
-        } catch (err) {
-            console.error("Generate error:", err);
-        }
-
-        await loadDailyReports();
-        await loadWeeklyReports();
-        await loadMonthlyReports();
-    });
-}
 
 /* ============================= */
 /* DAILY REPORTS */

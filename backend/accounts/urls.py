@@ -59,6 +59,8 @@ urlpatterns = [
     path("api/missed-days/", views.get_missed_days),
     path("api/personal-info/", views.personal_info_view),
     path("api/delete-account/", views.delete_account_view),
+    path('api/download-blog/<int:blog_id>/', views.download_blog_pdf, name='download_blog_pdf'),
+    path('api/download-blogs/', views.download_bulk_blogs_pdf),
     
 
 

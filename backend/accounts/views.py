@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
 from django.http import HttpResponse
+from django.http import FileResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password, check_password
@@ -41,9 +42,10 @@ import requests
 from django.utils import timezone
 from datetime import datetime, timedelta
 from accounts.profiletracker import track_profile_change
-from reportlab.platypus import SimpleDocTemplate, Paragraph
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Image
 from reportlab.lib.styles import getSampleStyleSheet
-
+from reportlab.lib.utils import ImageReader
+from io import BytesIO
 
 def home_view(request):
     return render(request, 'accounts/home.html')
@@ -576,6 +578,7 @@ def get_blogs(request):
         image_urls = [img.image.url for img in blog.images.all()]
 
         data.append({
+            "id": blog.id,
             "title": blog.title,
             "date": blog.created_at.strftime("%Y-%m-%d"),
             "url": blog.content_file.url if blog.content_file else "",
@@ -1484,3 +1487,163 @@ def delete_account_view(request):
     response["Content-Disposition"] = 'attachment; filename="your_data.pdf"'
 
     return response
+
+@login_required
+def download_blog_pdf(request, blog_id):
+    try:
+        blog = Blog.objects.get(id=blog_id, user=request.user.profile)
+
+        # Read journal content
+        if not blog.content_file:
+            return HttpResponse("No content found", status=404)
+
+        file_path = blog.content_file.path
+        if not os.path.exists(file_path):
+            return HttpResponse("File missing", status=404)
+
+        with open(file_path, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        # User name
+        user_name = request.user.profile.full_name or request.user.username
+
+        # Create PDF
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(buffer)
+
+        styles = getSampleStyleSheet()
+        elements = []
+
+        # 🔥 First Page Title
+        elements.append(Paragraph(f"{user_name}'s Journal", styles['Title']))
+        elements.append(Spacer(1, 20))
+        elements.append(PageBreak())
+
+        # 🔥 Journal Title
+        elements.append(Paragraph(blog.title or "Untitled Journal", styles['Heading2']))
+        elements.append(Spacer(1, 12))
+
+        # 🔥 Content
+        for line in content.split("\n"):
+            elements.append(Paragraph(line, styles['Normal']))
+            elements.append(Spacer(1, 8))
+
+        # 🔥 IMAGE BLOCK
+        if blog.images.exists():
+            elements.append(Spacer(1, 20))
+            elements.append(Paragraph("Images", styles['Heading3']))
+            elements.append(Spacer(1, 10))
+
+            for img in blog.images.all():
+                try:
+                    img_path = img.image.path
+
+                    if not os.path.exists(img_path):
+                        continue
+
+                    image = Image(img_path)
+
+                    # 🔥 Maintain aspect ratio
+                    max_width = 400
+                    image.drawWidth = max_width
+                    image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+
+                    elements.append(image)
+                    elements.append(Spacer(1, 15))
+
+                except Exception as e:
+                    print(f"[ERROR] Image load failed: {e}")
+                    continue
+
+        doc.build(elements)
+        buffer.seek(0)
+
+        # 🔥 File name with username
+        filename = f"{user_name}_journal.pdf"
+
+        return FileResponse(buffer, as_attachment=True, filename=filename)
+
+    except Blog.DoesNotExist:
+        return HttpResponse("Blog not found", status=404)
+
+@login_required
+def download_bulk_blogs_pdf(request):    
+    user_profile = request.user.profile
+    blogs = Blog.objects.filter(user=user_profile)
+
+    download_type = request.GET.get("type")
+    month = request.GET.get("month")
+    year = request.GET.get("year")
+
+    # 🔥 FILTER LOGIC
+    if download_type == "month" and month and year:
+        blogs = blogs.filter(
+            created_at__year=year,
+            created_at__month=int(month) + 1  # JS month is 0-based
+        )
+
+    elif download_type == "year" and year:
+        blogs = blogs.filter(created_at__year=year)
+
+    blogs = blogs.order_by("created_at")
+
+    if not blogs.exists():
+        return HttpResponse("No journals found", status=404)
+
+    # 🔥 PDF SETUP
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer)
+    styles = getSampleStyleSheet()
+    elements = []
+
+    user_name = request.user.profile.full_name or request.user.username
+
+    # 🔥 FIRST PAGE
+    elements.append(Paragraph(f"{user_name}'s Journal Archive", styles['Title']))
+    elements.append(Spacer(1, 20))
+    elements.append(PageBreak())
+
+    # 🔥 LOOP BLOGS
+    for blog in blogs:
+        # Title
+        elements.append(Paragraph(blog.title or "Untitled", styles['Heading2']))
+        elements.append(Spacer(1, 10))
+
+        # Read content
+        try:
+            if blog.content_file and os.path.exists(blog.content_file.path):
+                with open(blog.content_file.path, "r", encoding="utf-8") as f:
+                    content = f.read()
+            else:
+                content = "(No content)"
+        except:
+            content = "(Error reading content)"
+
+        for line in content.split("\n"):
+            elements.append(Paragraph(line, styles['Normal']))
+            elements.append(Spacer(1, 6))
+
+        # Images
+        if blog.images.exists():
+            elements.append(Spacer(1, 10))
+            for img in blog.images.all():
+                try:
+                    if os.path.exists(img.image.path):
+                        image = Image(img.image.path)
+                        max_width = 400
+                        image.drawWidth = max_width
+                        image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+
+                        elements.append(image)
+                        elements.append(Spacer(1, 10))
+                except:
+                    continue
+
+        elements.append(PageBreak())
+
+    doc.build(elements)
+    buffer.seek(0)
+
+    filename = f"{user_name}_journals.pdf"
+
+    return FileResponse(buffer, as_attachment=True, filename=filename)

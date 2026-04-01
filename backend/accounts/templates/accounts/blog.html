@@ -1,35 +1,71 @@
-{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
 
-{% block content %}
-<div class="container mt-5">
-  <!-- Back Button -->
-  <div class="mb-3">
-      <a href="{% url 'dashboard' %}" class="back-btn">&larr; Back to Dashboard</a>
-  </div>
+    <!-- 🔥 REQUIRED FOR MOBILE -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <h2>JOURNALS</h2>
+    <title>Journals | The Chain</title>
 
-  <!-- Blog Container -->
-  <div id="blogContainer">
-    <!-- Blog cards injected via blog.js -->
-  </div>
+    {% load static %}
 
-  <!-- Loading Spinner -->
-  <div id="loadingSpinner" class="text-center mt-4" style="display: none;">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
+    <!-- CSS -->
+    <link rel="stylesheet" href="{% static 'accounts/css/blog.css' %}?v={% now 'U' %}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <a href="{% url 'dashboard' %}" class="back-btn">
+            &larr; <span class="back-text">Back to Dashboard</span>
+        </a>
+        <h2>JOURNALS</h2>
+        <div class="top-actions"></div>
     </div>
-  </div>
 
-  <!-- No Blogs Message -->
-  <div id="noBlogs" class="text-center text-muted mt-4" style="display: none;">
-    <p>No journals saved yet. Start writing your first entry today!</p>
-  </div>
+    <!-- Calendar Filter -->
+    <div class="calendar-filter">
+        <select id="monthSelect"></select>
+        <select id="yearSelect"></select>
+    </div>
+
+    <!-- Blog Container -->
+    <div id="blogContainer">
+        <!-- Injected via blog.js -->
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingSpinner" class="loading-state" style="display: none;">
+        <div class="spinner-border" role="status"></div>
+        <p>Loading journals...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="noBlogs" class="empty-state" style="display: none;">
+        <p>No journals saved yet.</p>
+        <span>Start writing your first entry today.</span>
+    </div>
+
+    <!-- 🔥 DOWNLOAD BUTTON (NOW PROPERLY CENTERED) -->
+    <div class="download-wrapper">
+        <button id="downloadBtn" class="primary-btn">Download</button>
+    </div>
+
 </div>
 
+<!-- 🔥 MENU OUTSIDE (IMPORTANT FOR MOBILE CLICK) -->
+<div id="downloadMenu" class="download-menu">
+    <button data-type="month">Download Current Month</button>
+    <button data-type="year">Download Current Year</button>
+    <button data-type="all">Download All</button>
+</div>
 
-
-<!-- Link JS & CSS -->
-<link rel="stylesheet" href="{% static 'accounts/css/blog.css' %}?v={% now 'U' %}">
+<!-- JS -->
 <script src="{% static 'accounts/js/blog.js' %}?v={% now 'U' %}"></script>
-{% endblock %}
+
+</body>
+</html>

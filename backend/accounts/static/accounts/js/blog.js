@@ -1,6 +1,81 @@
 // === blog.js (Fully Updated) ===
 
 document.addEventListener("DOMContentLoaded", () => {
+    let allBlogs = [];
+    const months = [
+    "January","February","March","April","May","June",
+    "July","August","September","October","November","December"
+    ];
+
+    const monthSelect = document.getElementById("monthSelect");
+    const yearSelect = document.getElementById("yearSelect");
+
+
+    function buildCalendar(blogs) {
+        const monthYearSet = new Set();
+
+        blogs.forEach(blog => {
+            const date = new Date(blog.date);
+            const key = `${date.getFullYear()}-${date.getMonth()}`;
+            monthYearSet.add(key);
+        });
+
+        const sorted = Array.from(monthYearSet).sort((a, b) => new Date(b) - new Date(a));
+
+        monthSelect.innerHTML = "";
+        yearSelect.innerHTML = "";
+
+        const addedYears = new Set();
+
+        sorted.forEach(entry => {
+            const [year, month] = entry.split("-");
+            const m = parseInt(month);
+
+            const monthOption = document.createElement("option");
+            monthOption.value = m;
+            monthOption.textContent = months[m];
+            monthSelect.appendChild(monthOption);
+
+            if (!addedYears.has(year)) {
+                const yearOption = document.createElement("option");
+                yearOption.value = year;
+                yearOption.textContent = year;
+                yearSelect.appendChild(yearOption);
+                addedYears.add(year);
+            }
+        });
+    }
+
+    function filterBlogs() {
+        const selectedMonth = parseInt(monthSelect.value);
+        const selectedYear = parseInt(yearSelect.value);
+
+        const filtered = allBlogs.filter(blog => {
+            const d = new Date(blog.date);
+            return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
+        });
+
+        renderBlogs(filtered);
+    }
+
+    function setDefaultMonth() {
+        const now = new Date();
+
+        const hasCurrent = allBlogs.some(blog => {
+            const d = new Date(blog.date);
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        });
+
+        if (hasCurrent) {
+            monthSelect.value = now.getMonth();
+            yearSelect.value = now.getFullYear();
+        } else {
+            const latest = new Date(allBlogs[0].date);
+            monthSelect.value = latest.getMonth();
+            yearSelect.value = latest.getFullYear();
+        }
+    }
+
     const blogContainer = document.getElementById("blogContainer");
     const loadingSpinner = document.getElementById("loadingSpinner");
     const noBlogsMessage = document.getElementById("noBlogs");
@@ -35,7 +110,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            renderBlogs(data.blogs);
+            allBlogs = data.blogs;
+            buildCalendar(allBlogs);
+            setDefaultMonth();
+            filterBlogs();
         } catch (err) {
             console.error("Error fetching blogs:", err);
             loadingSpinner.style.display = "none";
@@ -49,6 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         blogContainer.innerHTML = "";
 
         blogs.forEach((blog) => {
+            const blogId = blog.id;
             const title = blog.title || "Untitled Journal";
             const dateStr = blog.date || "";
             const formattedDate = formatDate(dateStr);
@@ -58,42 +137,121 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? blog.content.substring(0, 120) + "..."
                     : "(Preview unavailable)");
             const fileUrl = blog.url || "#";
-            const imageUrl = blog.image || "";
 
             const blogCard = document.createElement("div");
             blogCard.className = "col-md-6 col-lg-4 mb-4";
 
             blogCard.innerHTML = `
                 <div class="journal-wrapper">
-                    ${blog.images && blog.images.length > 0 ? `
-                        <div class="journal-clip-stack">
-                            ${blog.images.slice(0, 2).map((img, index) => `
-                                <div class="journal-clip-image clip-${index}">
-                                    <img src="${img}" alt="Journal Image">
-                                </div>
-                            `).join('')}
-                        </div>
-                    ` : ""}
 
                     <div class="card p-3 blog-card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h5 class="card-title mb-0">${title}</h5>
-                            <span class="date-label">${formattedDate}</span>
+
+                            <div class="menu-wrapper">
+                                <button class="menu-btn">⋮</button>
+
+                                <div class="dropdown-menu">
+                                    <button class="dropdown-item download-btn">Download PDF</button>
+                                    <button class="dropdown-item disabled">Publish (Coming Soon)</button>
+                                </div>
+                            </div>
                         </div>
+
                         <div class="card-body">
                             <p class="card-text">${preview}...</p>
+
+                            ${blog.images && blog.images.length > 0 ? `
+                                <div class="image-thumbs">
+                                    ${blog.images.slice(0, 3).map(img => `
+                                        <div class="thumb">
+                                            <img src="${img}" alt="Journal Image">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ""}
                         </div>
                     </div>
-
                 </div>
             `;
 
             blogContainer.appendChild(blogCard);
 
-            blogCard.querySelector(".blog-card").addEventListener("click", async () => {
-                openModal(title, fileUrl, blog.images || []);
+            // =========================
+            // 🔥 MODAL CLICK (SAFE)
+            // =========================
+            const card = blogCard.querySelector(".blog-card");
+            card.addEventListener("click", (e) => {
+                if (e.target.closest(".menu-wrapper")) return;
+                openModal(title, fileUrl, blog.images || [], blogId);
+            });
+
+            // =========================
+            // 🔥 DROPDOWN LOGIC (PER CARD)
+            // =========================
+            const menuBtn = blogCard.querySelector(".menu-btn");
+            const dropdown = blogCard.querySelector(".dropdown-menu");
+            const downloadBtn = blogCard.querySelector(".download-btn");
+
+            // Toggle dropdown
+            menuBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+
+                closeAllDropdowns();
+                dropdown.classList.toggle("show");
+            });
+
+            // Download click
+            downloadBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+
+                window.open(`/api/download-blog/${blogId}/`, "_blank");
+            });
+
+            // Prevent dropdown clicks bubbling
+            dropdown.addEventListener("click", (e) => {
+                e.stopPropagation();
             });
         });
+    }
+
+
+    // Close all dropdowns
+    function closeAllDropdowns() {
+        document.querySelectorAll(".dropdown-menu").forEach(menu => {
+            menu.classList.remove("show");
+        });
+    }
+
+    // Close when clicking anywhere
+    document.addEventListener("click", () => {
+        closeAllDropdowns();
+    });
+
+    // 🔒 Scroll Lock Helpers
+    let scrollPosition = 0;
+
+    function lockScroll() {
+        scrollPosition = window.scrollY;
+
+        document.documentElement.style.overflow = "hidden"; // 🔥 important
+        document.body.style.overflow = "hidden";
+
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${scrollPosition}px`;
+        document.body.style.width = "100%";
+    }
+
+    function unlockScroll() {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.width = "";
+
+        window.scrollTo(0, scrollPosition);
     }
 
     // --- Modal setup ---
@@ -108,6 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
         align-items: center;
         z-index: 9999;
     `;
+
+
 
     const modalContent = document.createElement("div");
     modalContent.style.cssText = `
@@ -154,17 +314,51 @@ document.addEventListener("DOMContentLoaded", () => {
     closeBtn.addEventListener("click", () => {
         modalOverlay.style.display = "none";
         modalText.textContent = "";
+        unlockScroll();   // 🔥 ADD THIS
     });
 
+    // --- Action Buttons Container ---
+    const actionBar = document.createElement("div");
+    actionBar.className = "modal-actions";
+
+    const downloadBtn = document.createElement("button");
+    downloadBtn.className = "modal-btn download";
+    downloadBtn.textContent = "Download PDF";
+
+    const publishBtn = document.createElement("button");
+    publishBtn.className = "modal-btn publish disabled";
+    publishBtn.textContent = "Publish";
+
+    actionBar.appendChild(downloadBtn);
+    actionBar.appendChild(publishBtn);
+
+    // Append in order
     modalContent.appendChild(closeBtn);
     modalContent.appendChild(modalTitle);
+    modalContent.appendChild(actionBar);
     modalContent.appendChild(modalText);
+    // 🔥 ADD THESE
     modalOverlay.appendChild(modalContent);
     document.body.appendChild(modalOverlay);
 
+    modalOverlay.addEventListener("click", (e) => {
+    if (e.target === modalOverlay) {
+        modalOverlay.style.display = "none";
+        modalText.textContent = "";
+        unlockScroll();
+    }
+    });
     // Open modal function
-    async function openModal(title, fileUrl, images = []) {
+    async function openModal(title, fileUrl, images = [], blogId) {
         modalTitle.textContent = title;
+        // Attach actions dynamically (per blog)
+        downloadBtn.onclick = () => {
+            window.open(`/api/download-blog/${blogId}/`, "_blank");
+        };
+
+        publishBtn.onclick = () => {
+            // disabled
+        };
 
         // Clear previous content
         modalText.innerHTML = "Fetching preview...";
@@ -223,8 +417,46 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         modalOverlay.style.display = "flex";
+        lockScroll();   // 🔥 ADD THIS
     }
 
+
+
+    const downloadBtnMain = document.getElementById("downloadBtn");
+    const downloadMenu = document.getElementById("downloadMenu");
+
+    // Toggle menu
+    downloadBtnMain.addEventListener("click", (e) => {
+        e.stopPropagation();
+        downloadMenu.classList.toggle("show");
+    });
+
+    // Handle selection
+    downloadMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+
+        const btn = e.target.closest("button");  // 🔥 KEY FIX
+        if (!btn) return;
+
+        const type = btn.dataset.type;
+
+        const month = document.getElementById("monthSelect").value;
+        const year = document.getElementById("yearSelect").value;
+
+        console.log("DOWNLOAD TYPE:", type); // 🔥 DEBUG
+
+        window.location.href = `/api/download-blogs/?type=${type}&month=${month}&year=${year}`;
+    });
+
+    // Close on outside click
+    document.addEventListener("click", () => {
+        downloadMenu.classList.remove("show");
+    });
+
+
+
+    monthSelect.addEventListener("change", filterBlogs);
+    yearSelect.addEventListener("change", filterBlogs);
     // Init
     fetchBlogs();
 });
