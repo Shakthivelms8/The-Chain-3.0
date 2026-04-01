@@ -49,6 +49,78 @@ document.addEventListener('DOMContentLoaded', () => {
     importProfileInfoModule();
 });
 
+function getCSRFToken() {
+    return document.cookie
+        .split("; ")
+        .find(row => row.startsWith("csrftoken="))
+        ?.split("=")[1];
+}
+
+
+const dialog = document.getElementById("delete-dialog");
+const openBtn = document.getElementById("delete-account-btn");
+const cancelBtn = document.getElementById("cancel-delete");
+const confirmBtn = document.getElementById("confirm-delete");
+
+// ----------------------------
+// 🔓 Open dialog
+// ----------------------------
+openBtn?.addEventListener("click", () => {
+    dialog.style.display = "flex";
+});
+
+// ----------------------------
+// ❌ Cancel delete
+// ----------------------------
+cancelBtn?.addEventListener("click", () => {
+    dialog.style.display = "none";
+});
+
+// ----------------------------
+// 🗑️ Confirm delete
+// ----------------------------
+confirmBtn?.addEventListener("click", async () => {
+    try {
+        const res = await fetch("/api/delete-account/", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCSRFToken()
+            }
+        });
+
+
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Deleting...";
+        if (!res.ok) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Delete";
+            throw new Error("Delete failed");
+        }
+
+        // 📄 Download PDF
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "your_data.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        // Close dialog
+        dialog.style.display = "none";
+
+        // 🔄 Redirect after short delay
+        setTimeout(() => {
+            window.location.href = "/";
+        }, 1500);
+
+    } catch (err) {
+        console.error("Delete failed:", err);
+    }
+});
+
 function importAccountModule() {
     const script = document.createElement('script');
     script.src = `/static/accounts/js/settings/account.js?v=${Date.now()}`; // cache-buster

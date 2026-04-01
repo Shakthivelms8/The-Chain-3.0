@@ -554,8 +554,193 @@ button:disabled {
 }
 
 
+/* =========================================
+   🔥 PERSONAL INFO SECTION (ENHANCED UI)
+   ========================================= */
+
+/* Section container */
+/* =========================================
+   PERSONAL INFO SECTION (THEME FIXED)
+   ========================================= */
+
+.personal-info-section {
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(18, 24, 22, 0.7);
+    backdrop-filter: blur(6px);
+    border-radius: 12px;
+    padding: 25px 30px;
+    margin-top: 25px;
+    transition: all 0.2s ease;
+}
+
+/* Title */
+.personal-info-section h2 {
+    color: #DCDCDC;
+    letter-spacing: 0.3px;
+    margin-bottom: 15px;
+}
+
+/* Labels */
+.personal-info-section label {
+    font-size: 13px;
+    color: #8A9A94;
+    margin-bottom: 5px;
+    display: block;
+}
+
+/* Inputs */
+.personal-info-section input,
+.personal-info-section select {
+    width: 100%;
+    background: rgba(12, 16, 14, 0.9);
+    border: 1px solid #2c3a35;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #DCDCDC;
+    font-size: 14px;
+    transition: all 0.15s ease;
+}
+
+/* Focus (subtle, not neon) */
+.personal-info-section input:focus,
+.personal-info-section select:focus {
+    outline: none;
+    border-color: #4a6b63;
+    box-shadow: 0 0 4px rgba(74, 107, 99, 0.25);
+}
+
+/* Disabled */
+.personal-info-section input:disabled,
+.personal-info-section select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Editing state (very subtle highlight) */
+.personal-info-section.editing {
+    border-color: rgba(90, 120, 110, 0.4);
+    box-shadow: 0 0 8px rgba(60, 80, 70, 0.15);
+}
+
+/* Buttons */
+.personal-info-section .button-group {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+}
+
+.personal-info-section .button-group button {
+    background: transparent;
+    border: 1px solid #3a4a45;
+    color: #DCDCDC;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.personal-info-section .button-group button:hover {
+    border-color: #6a8f84;
+    color: #BFD9D0;
+}
+
+/* Save (slightly emphasized, not glowing) */
+#personal-save-btn {
+    border-color: #6a8f84;
+    color: #BFD9D0;
+}
+
+/* Cancel */
+#personal-cancel-btn:hover {
+    border-color: #a05a5a;
+    color: #e2a0a0;
+}
+
 .dialog-img {
   touch-action: none; /* 🔥 prevents browser interference */
+}
+
+/* Back to Dashboard button */
+.back-btn {
+    position: relative;
+    z-index: 50;   /* bring it above everything */
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #8A9A94;
+    text-decoration: none;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    color: #DCDCDC;
+    transform: translateX(-3px);
+}
+
+
+/* Delete account button */
+.del-btn {
+    margin-top: 10px;
+    border: 1px solid #a05a5a;
+    color: #e2a0a0;
+    background: transparent;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.del-btn:hover {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+    background: rgba(255, 0, 0, 0.05);
+}
+
+
+/* Overlay */
+.delete-dialog-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+/* Card */
+.delete-dialog-card {
+    background: rgba(20, 28, 26, 0.95);
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 25px 30px;
+    width: 340px;
+    color: #DCDCDC;
+    text-align: center;
+}
+
+/* Warning text */
+.delete-warning {
+    font-size: 13px;
+    color: #8A9A94;
+    margin-top: 8px;
+}
+
+/* Actions */
+.delete-dialog-actions {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.delete-dialog-actions button {
+    flex: 1;
 }
 /* ===== MOBILE (MODAL FIXED PROPERLY) ===== */
 /* ===== MOBILE RESPONSIVE FIX ===== */

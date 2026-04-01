@@ -44,6 +44,14 @@ function populateDropdowns() {
     });
 }
 
+const section = document.querySelector(".personal-info-section");
+
+// On edit
+section?.classList.add("editing");
+
+// On save / cancel
+section?.classList.remove("editing");
+
 // ----------------------------
 // 🔽 Load existing data (GET)
 // ----------------------------

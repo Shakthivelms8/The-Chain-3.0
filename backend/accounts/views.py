@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
+from django.http import HttpResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password, check_password
@@ -40,6 +41,8 @@ import requests
 from django.utils import timezone
 from datetime import datetime, timedelta
 from accounts.profiletracker import track_profile_change
+from reportlab.platypus import SimpleDocTemplate, Paragraph
+from reportlab.lib.styles import getSampleStyleSheet
 
 
 def home_view(request):
@@ -1361,3 +1364,123 @@ def personal_info_view(request):
             return JsonResponse({"error": str(e)}, status=400)
 
     return JsonResponse({"error": "Invalid request"}, status=405)
+
+@login_required
+def delete_account_view(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Invalid request"}, status=405)
+
+    user = request.user
+    profile = user.profile
+
+    # 🔥 Prepare PDF buffer
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer)
+
+    styles = getSampleStyleSheet()
+    content = []
+
+    # ----------------------------
+    # 📓 Journals
+    # ----------------------------
+    blogs = Blog.objects.filter(user=profile)
+
+    for blog in blogs:
+        try:
+            with blog.content_file.open("r") as f:
+                text = f.read()
+
+            content.append(Paragraph(f"<b>Journal - {blog.created_at}</b>", styles["Heading3"]))
+            content.append(Spacer(1, 10))
+
+            # Split safely into lines (prevents PDF corruption)
+            for line in text.split("\n"):
+                content.append(Paragraph(line, styles["Normal"]))
+
+            content.append(Spacer(1, 20))
+
+        except Exception as e:
+            print("Blog read error:", e)
+            continue
+
+    # ----------------------------
+    # 📊 Reports
+    # ----------------------------
+    reports = Report.objects.filter(user=profile)
+
+    for report in reports:
+        try:
+            if os.path.exists(report.file_path):
+                with open(report.file_path, "r") as f:
+                    text = f.read()
+
+                content.append(Paragraph(f"<b>Report - {report.reference_date}</b>", styles["Heading3"]))
+                content.append(Spacer(1, 10))
+
+                for line in text.split("\n"):
+                    content.append(Paragraph(line, styles["Normal"]))
+
+                content.append(Spacer(1, 20))
+
+        except Exception as e:
+            print("Report read error:", e)
+            continue
+
+    # ----------------------------
+    # 🧾 Build PDF safely
+    # ----------------------------
+    try:
+        doc.build(content)
+        buffer.seek(0)
+        pdf = buffer.read()
+    except Exception as e:
+        print("PDF generation failed:", e)
+        return JsonResponse({"error": "Failed to generate PDF"}, status=500)
+    finally:
+        buffer.close()
+
+    # ----------------------------
+    # 🗑️ Delete MEDIA FILES
+    # ----------------------------
+
+    # Delete blog files
+    for blog in blogs:
+        try:
+            if blog.content_file:
+                blog.content_file.delete(save=False)
+        except Exception as e:
+            print("Blog file delete error:", e)
+
+    # Delete report files
+    for report in reports:
+        try:
+            if os.path.exists(report.file_path):
+                os.remove(report.file_path)
+        except Exception as e:
+            print("Report file delete error:", e)
+
+    # Delete profile files
+    try:
+        if profile.profile_picture:
+            profile.profile_picture.delete(save=False)
+    except Exception as e:
+        print("Profile picture delete error:", e)
+
+    try:
+        if profile.goalsheet_file:
+            profile.goalsheet_file.delete(save=False)
+    except Exception as e:
+        print("Goalsheet delete error:", e)
+
+    # ----------------------------
+    # 🧨 Delete USER + DB records
+    # ----------------------------
+    user.delete()
+
+    # ----------------------------
+    # 📄 Return PDF
+    # ----------------------------
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="your_data.pdf"'
+
+    return response

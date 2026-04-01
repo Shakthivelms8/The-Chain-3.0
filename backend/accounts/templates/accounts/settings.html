@@ -11,7 +11,7 @@
 </head>
 
 <body>
-
+<a href="{% url 'dashboard' %}" class="back-btn">&larr; Back to Dashboard</a>
 <div id="settings-container" class="settings-page">
     <h1>Settings</h1>
 
@@ -82,7 +82,7 @@
 
 
     <!-- Personal Info -->
-    <div class="settings-section">
+    <div class="settings-section personal-info-section">
         <h2>Personal Info</h2>
 
         <form id="personal-info-form" class="form-grid">
@@ -145,9 +145,32 @@
     <!-- Security -->
     <div class="settings-section">
         <h2>Privacy & Security</h2>
-        <button id="trigger-password-change" class="full-btn">Change Password</button>
+        <button id="trigger-password-change" class="full-btn">Change Password</button>  
+        <button id="delete-account-btn" class="del-btn">
+            Delete Account
+        </button>
     </div>
 
+</div>
+
+<!-- Delete Account Dialog -->
+<div id="delete-dialog" class="delete-dialog-overlay" style="display:none;">
+    <div class="delete-dialog-card">
+        <h3>Delete Account</h3>
+
+        <p>
+            This will permanently delete your account and all data.
+        </p>
+
+        <p class="delete-warning">
+            You will receive a downloadable PDF of your journals and reports before deletion.
+        </p>
+
+        <div class="delete-dialog-actions">
+            <button id="cancel-delete">Cancel</button>
+            <button id="confirm-delete" class="danger-btn">Delete</button>
+        </div>
+    </div>
 </div>
 
 <!-- Required for JS -->
