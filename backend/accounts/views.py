@@ -1089,7 +1089,18 @@ def process_journal_and_generate_report(user_profile, journal_text):
     # =========================================
     # 📁 SAVE DAILY REPORT
     # =========================================
-    daily_dir = os.path.join("media/reports", str(user_id), "daily")
+# =========================================
+# 📁 MONTH-BASED STORAGE (NEW)
+# =========================================
+    month_id = today_date.strftime("%Y-%m")
+
+    daily_dir = os.path.join(
+        "media/reports",
+        str(user_id),
+        month_id,
+        "daily"
+    )
+
     os.makedirs(daily_dir, exist_ok=True)
 
     daily_file_path = os.path.join(daily_dir, f"{today_str}.txt")
@@ -1121,13 +1132,33 @@ def process_journal_and_generate_report(user_profile, journal_text):
     # =========================================
     # 📊 WEEKLY JSON UPDATE
     # =========================================
+    # =========================================
+    # 📊 WEEKLY JSON UPDATE (MONTH-BASED)
+    # =========================================
     entry_data = {
         "date": today_str,
         "analysis": analysis
     }
 
+    # 🔥 IMPORTANT: use week_start month (NOT today)
+    week_month_id = today_date.strftime("%Y-%m")
+    weekly_json_dir = os.path.join(
+        "media/reports",
+        str(user_id),
+        week_month_id,
+        "weekly"
+    )
+
+    os.makedirs(weekly_json_dir, exist_ok=True)
+
     print("🔥 UPDATING WEEKLY JSON")
-    week_data = update_weekly_json(user_id, entry_data)
+
+    week_data = update_weekly_json(
+        user_id,
+        entry_data,
+        weekly_json_dir   # 👈 NEW PARAM
+    )
+
     print(f"📊 Weekly entries: {len(week_data.get('entries', []))}")
 
     return report_text

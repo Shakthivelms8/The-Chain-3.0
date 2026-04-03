@@ -492,23 +492,42 @@ def save_daily_report(user_id, date_str, report_text):
     return file_path
 
 
-def update_weekly_json(user_id, entry_data):
-    path = os.path.join(BASE_REPORT_PATH, str(user_id), "weekly")
-    os.makedirs(path, exist_ok=True)
+def update_weekly_json(user_id, entry_data, weekly_json_dir):
+    import os
+    import json
+    from datetime import datetime, timedelta
+    from django.utils import timezone
 
-    from datetime import datetime
-    today = timezone.localtime()
-    week_id = today.strftime("%Y-W%U")
+    # =========================================
+    # 🔥 USE PASSED DIRECTORY (NOT ROOT)
+    # =========================================
+    os.makedirs(weekly_json_dir, exist_ok=True)
 
-    file_path = os.path.join(path, f"{week_id}.json")
+    # =========================================
+    # 🧠 CORRECT WEEK CALCULATION
+    # =========================================
+    entry_date = datetime.strptime(entry_data["date"], "%Y-%m-%d").date()
+    week_start = entry_date - timedelta(days=entry_date.weekday())
 
+    week_id = week_start.strftime("%Y-W%W")
+
+    # =========================================
+    # 📁 FILE PATH (MONTH/weekly)
+    # =========================================
+    file_path = os.path.join(weekly_json_dir, f"{week_id}.json")
+
+    # =========================================
+    # 📥 LOAD OR INIT
+    # =========================================
     if os.path.exists(file_path):
         with open(file_path, "r") as f:
             week_data = json.load(f)
     else:
         week_data = {"entries": []}
 
-    # Replace entry if same date exists
+    # =========================================
+    # 🔄 UPSERT ENTRY
+    # =========================================
     updated = False
     for i, entry in enumerate(week_data["entries"]):
         if entry["date"] == entry_data["date"]:
@@ -519,6 +538,9 @@ def update_weekly_json(user_id, entry_data):
     if not updated:
         week_data["entries"].append(entry_data)
 
+    # =========================================
+    # 💾 SAVE
+    # =========================================
     with open(file_path, "w") as f:
         json.dump(week_data, f, indent=2)
 
