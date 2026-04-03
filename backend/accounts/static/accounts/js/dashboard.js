@@ -1,7 +1,43 @@
 // === dashboard.js ===
 let selectedDate = null;
+
+
 // Base URL for media files
 const MEDIA_BASE = "/media/";
+
+
+let lastSavedText = "";
+let lastSavedImageCount = 0;
+
+function updateSaveButtonState() {
+    const textarea = document.querySelector("#journal-content textarea");
+    const previewContainer = document.getElementById("image-preview-container");
+    const saveBtn = document.getElementById("save-journal-btn");
+
+    if (!textarea || !previewContainer || !saveBtn) return;
+
+    const currentText = textarea.value.trim();
+    const currentImageCount = previewContainer.children.length;
+
+    const textChanged = currentText !== lastSavedText.trim();
+    const imagesChanged = currentImageCount !== lastSavedImageCount;
+
+    if (textChanged || imagesChanged) {
+        saveBtn.disabled = false;
+        saveBtn.classList.remove("disabled-btn");
+    } else {
+        saveBtn.disabled = true;
+        saveBtn.classList.add("disabled-btn");
+    }
+}
+
+
+function getLocalDate() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const local = new Date(now.getTime() - offset * 60000);
+    return local.toISOString().split("T")[0];
+}
 
 // Helper to get CSRF token for POST requests
 function getCookie(name) {
@@ -139,6 +175,8 @@ document.addEventListener("DOMContentLoaded", () => {
             overlay.classList.remove("active");
         });
 
+        
+
     } else if (originalToggle) {
 
         // ✅ DESKTOP BEHAVIOR
@@ -150,6 +188,18 @@ document.addEventListener("DOMContentLoaded", () => {
             if (isExpanded) {
                 overlay.classList.add("active");
             } else {
+                overlay.classList.remove("active");
+            }
+        });
+
+
+        // 🔥 CLOSE SIDEBAR ON OUTSIDE CLICK (DESKTOP)
+        document.addEventListener("click", (e) => {
+            const isClickInsideSidebar = sidebar.contains(e.target);
+            const isClickOnToggle = originalToggle.contains(e.target);
+
+            if (!isClickInsideSidebar && !isClickOnToggle) {
+                sidebar.classList.remove("expanded");
                 overlay.classList.remove("active");
             }
         });
@@ -223,14 +273,11 @@ startJournalingBtn?.addEventListener("click", async () => {
     if (!journalVisible) {
         // === SHOW JOURNAL SECTION ===
         journalVisible = true;
+        selectedDate = null; // 🔥 reset to today mode
         startJournalingBtn.textContent = "Hide";
 
-        const now = new Date();
-        const formattedDate = now.toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
+        const today = getLocalDate();
+        const formattedDate = formatDatePretty(today);
 
         setTimeout(() => {
             lowerMid.classList.add("active");
@@ -275,11 +322,11 @@ startJournalingBtn?.addEventListener("click", async () => {
         
 
         document.getElementById("go-today-btn").addEventListener("click", async () => {
-            const today = new Date().toISOString().split("T")[0];
-            selectedDate = today;
+            const today = getLocalDate();
+            selectedDate = null;
 
             try {
-                const res = await fetch(`/api/get-journal-by-date/?date=${today}`);
+                const res = await fetch("/api/get-today-journal/");
                 const data = await res.json();
 
                 const textarea = document.querySelector("#journal-content textarea");
@@ -303,6 +350,11 @@ startJournalingBtn?.addEventListener("click", async () => {
                     previewContainer.appendChild(imgWrapper);
                 });
 
+                // 🔥 ADD THIS
+                lastSavedText = data.text || "";
+                lastSavedImageCount = (data.images || []).length;
+                updateSaveButtonState();
+
                 // 🔒 Lock logic
                 if (data.is_locked) {
                     textarea.disabled = true;
@@ -322,53 +374,6 @@ startJournalingBtn?.addEventListener("click", async () => {
                 console.error("Failed to load today's journal", err);
             }
         });
-
-
-        (async () => {
-            try {
-                const res = await fetch("/api/get-today-journal/");
-                if (!res.ok) return;
-
-                const data = await res.json();
-
-                const textarea = document.querySelector("#journal-content textarea");
-                const saveBtn = document.getElementById("save-journal-btn");
-                const statusMsg = document.getElementById("status-msg");
-                const previewContainer = document.getElementById("image-preview-container");
-
-                // 🔥 Set text
-                textarea.value = data.text || "";
-
-                // 🔥 Load images
-                previewContainer.innerHTML = "";
-
-                (data.images || []).forEach(url => {
-                    const imgWrapper = document.createElement("div");
-                    imgWrapper.className = "image-thumb";
-
-                    imgWrapper.innerHTML = `
-                        <img src="${url}" />
-                        <span class="delete-img">×</span>
-                    `;
-
-                    previewContainer.appendChild(imgWrapper);
-                });
-
-                // 🔥 LOCK LOGIC (THIS IS THE MAIN PART)
-                if (data.is_locked) {
-                    textarea.disabled = true;
-                    saveBtn.disabled = true;
-                    statusMsg.textContent = "🔒 This entry is finalized";
-                } else {
-                    textarea.disabled = false;
-                    saveBtn.disabled = false;
-                    statusMsg.textContent = "";
-                }
-
-            } catch (err) {
-                console.error("Failed to load today's journal", err);
-            }
-        })();
 
         // ✅ ADD HERE
         setTimeout(() => {
@@ -542,26 +547,43 @@ startJournalingBtn?.addEventListener("click", async () => {
 
         const journalTextArea = document.querySelector("#journal-content textarea");
         // Load existing images
-        try {
-            const res = await fetch("/api/get-today-journal/");
-            if (res.ok) {
+// 🔥 ONLY LOAD TODAY IMAGES IF NO DATE IS SELECTED
+        // 🔥 PROPER TODAY LOAD (text + images + state)
+        if (!selectedDate) {
+            try {
+                const res = await fetch("/api/get-today-journal/");
+                if (!res.ok) return;
+
                 const data = await res.json();
-                if (data.images && data.images.length > 0) {
-                    data.images.forEach(url => {
-                        const imgWrapper = document.createElement("div");
-                        imgWrapper.className = "image-thumb";
 
-                        imgWrapper.innerHTML = `
-                            <img src="${url}" />
-                            <span class="delete-img">×</span>
-                        `;
+                const textarea = document.querySelector("#journal-content textarea");
 
-                        previewContainer.appendChild(imgWrapper);
-                    });
-                }
+                // ✅ Load text
+                textarea.value = data.text || "";
+
+                // ✅ Load images
+                previewContainer.innerHTML = "";
+
+                (data.images || []).forEach(url => {
+                    const imgWrapper = document.createElement("div");
+                    imgWrapper.className = "image-thumb";
+
+                    imgWrapper.innerHTML = `
+                        <img src="${url}" />
+                        <span class="delete-img">×</span>
+                    `;
+
+                    previewContainer.appendChild(imgWrapper);
+                });
+
+                // ✅ Reset save state
+                lastSavedText = data.text || "";
+                lastSavedImageCount = (data.images || []).length;
+                updateSaveButtonState();
+
+            } catch (err) {
+                console.error("Failed to load today's journal", err);
             }
-        } catch (err) {
-            console.error("Failed to load images", err);
         }
         const statusMsg = document.getElementById("status-msg");
         let originalText = journalTextArea.value;
@@ -603,26 +625,7 @@ startJournalingBtn?.addEventListener("click", async () => {
         });
 
         // === Save button ===
-        // === Save button ===
-        let lastSavedText = sessionJournalText;
-        let lastSavedImageCount = previewContainer.children.length;
 
-        // 🔥 Central save state controller
-        function updateSaveButtonState() {
-            const currentText = journalTextArea.value.trim();
-            const currentImageCount = previewContainer.children.length;
-
-            const textChanged = currentText !== lastSavedText.trim();
-            const imagesChanged = currentImageCount !== lastSavedImageCount;
-
-            if (textChanged || imagesChanged) {
-                saveBtn.disabled = false;
-                saveBtn.classList.remove("disabled-btn");
-            } else {
-                saveBtn.disabled = true;
-                saveBtn.classList.add("disabled-btn");
-            }
-        }
         // 🔥 Initial check
         updateSaveButtonState();
 
@@ -659,17 +662,21 @@ startJournalingBtn?.addEventListener("click", async () => {
                     formData.append("images", file);
                 });
 
-                const today = new Date().toISOString().split("T")[0];
+                const today = getLocalDate();
 
-                // 🔥 Decide endpoint safely
+                // 🔥 ALWAYS USE SAFE DATE
+                const activeDate = selectedDate || today;
+
                 let url = "/api/save-journal/";
 
-                if (selectedDate && selectedDate !== today) {
+                if (activeDate !== today) {
                     url = "/api/save-journal-for-date/";
                 }
 
-                // 🔥 Always send date (safe even for today)
-                formData.append("date", selectedDate || today);
+                // 🔥 DEBUG (optional but recommended)
+                console.log("Saving for date:", activeDate);
+
+                formData.append("date", activeDate);
 
                 const res = await fetch(url, {
                     method: "POST",
@@ -821,6 +828,12 @@ async function openMissedDay(date) {
             previewContainer.appendChild(imgWrapper);
         });
 
+        // 🔥 RESET SAVE STATE CORRECTLY
+        lastSavedText = data.text || "";
+        sessionJournalText = data.text || "";
+        lastSavedImageCount = (data.images || []).length;
+        updateSaveButtonState();
+
         // 🔥 LOCK / UNLOCK LOGIC
         if (data.is_locked) {
             textarea.disabled = true;
@@ -833,8 +846,8 @@ async function openMissedDay(date) {
         }
 
         // 🔥 Update header
-        const header = document.querySelector("#journal-content strong");
-        header.textContent = formatDatePretty(date) + " (Missed)";
+        document.getElementById("journal-date-label").textContent =
+            formatDatePretty(date) + " (Missed)";
 
     } catch (err) {
         console.error("Failed to load missed journal", err);

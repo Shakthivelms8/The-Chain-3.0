@@ -532,27 +532,21 @@ button:not(.disabled-btn):hover {
 }
 
 
-/* === Overlay (Sidebar Backdrop) === */
 #overlay {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0; /* 🔥 better than top/left/width/height */
 
-    width: 100%;
-    height: 100%;
-
-    background: rgba(0, 0, 0, 0.5); /* dim effect */
-    backdrop-filter: blur(4px);     /* blur effect */
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
 
     opacity: 0;
     pointer-events: none;
 
     transition: opacity 0.3s ease;
 
-    z-index: 900; /* below sidebar (1000), above main */
+    z-index: 999; /* 🔥 increase */
 }
 
-/* Active state */
 #overlay.active {
     opacity: 1;
     pointer-events: auto;
