@@ -110,10 +110,7 @@
     <script src="{% static 'accounts/js/register.js' %}?v={% now 'U' %}"></script>
 
     <!-- EmailJS -->
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <script>
-        emailjs.init("zBRbT5XIlTvBaeBLA");
-
         document.getElementById('goto-signin').onclick = function() {
             window.location.href = "{% url 'signin' %}";
         };

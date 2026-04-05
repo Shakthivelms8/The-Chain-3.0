@@ -1,5 +1,5 @@
 console.log("✅ JavaScript file loaded successfully!");
-
+const USE_BACKEND_OTP = true;
 
 // GOOGLE SIGN-IN
 window.handleCredentialResponse = function(response) {
@@ -49,15 +49,55 @@ function getCookie(name) {
 
 const csrftoken = getCookie('csrftoken');
 
+async function sendOtpBackend(email) {
+    try {
+        await fetch("/api/send-otp/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrftoken
+            },
+            body: JSON.stringify({
+                email: email,
+                purpose: "register"
+            })
+        });
 
+        console.log("✅ Backend OTP sent");
+
+    } catch (err) {
+        console.error("❌ Backend OTP failed:", err);
+    }
+}
+
+async function verifyOtpBackend(email, otp) {
+    try {
+        const res = await fetch("/api/verify-otp/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrftoken
+            },
+            body: JSON.stringify({
+                email: email,
+                otp: otp,
+                purpose: "register"
+            })
+        });
+
+        return await res.json();
+
+    } catch (err) {
+        console.error("❌ Verify failed:", err);
+        return { valid: false };
+    }
+}
 
 // DOMContentLoaded
 document.addEventListener("DOMContentLoaded", function () {
 
-    let verificationCode;
     let countdown;
-    let codeValid = false;
-    let timeLeft = 20;
+    let timeLeft = 60;
 
     const registerForm = document.getElementById("register-form");
     const verifySection = document.getElementById("verify-section");
@@ -91,6 +131,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // -------- Email Availability Check --------
     let emailTimeout;
+
+    let errorElement = document.getElementById("otp-error");
+    let successMessage = document.getElementById("otp-success");
+
+    if (!errorElement) {
+        errorElement = document.createElement("p");
+        errorElement.id = "otp-error";
+        errorElement.style.color = "red";
+        verifySection.appendChild(errorElement);
+    }
+
+    if (!successMessage) {
+        successMessage = document.createElement("p");
+        successMessage.id = "otp-success";
+        successMessage.style.color = "green";
+        verifySection.appendChild(successMessage);
+    }
 
     async function checkEmailAvailability(email) {
         try {
@@ -237,11 +294,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // -------- Email Verification Section --------
-    if (typeof emailjs !== "undefined") {
-        emailjs.init("zBRbT5XIlTvBaeBLA");
-        console.log("EmailJS initialized");
-    }
+
 
     function lockRegistrationForm() {
         const formInputs = document.querySelectorAll("#register-form input");
@@ -253,7 +306,7 @@ document.addEventListener("DOMContentLoaded", function () {
         registerForm.classList.add("disabled");
     }
 
-    registerForm.addEventListener("submit", function (event) {
+    registerForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         // 🚫 Prevent duplicate submissions
@@ -265,27 +318,11 @@ document.addEventListener("DOMContentLoaded", function () {
         lockRegistrationForm();
 
         verifySection.style.display = "block";
-        generateVerificationCode();
+        const email = document.getElementById("email").value.trim();
+
+        await sendOtpBackend(email);
         startTimer();
     });
-
-    function generateVerificationCode() {
-        verificationCode = Math.floor(1000 + Math.random() * 9000);
-        codeValid = true;
-        const Email = document.getElementById("email").value.trim();
-
-        emailjs.send("service_k2fe6nn", "template_atkh446", {
-            verification_code: verificationCode,
-            user_email: Email
-        }).then(
-            function(response) {
-                console.log("Email sent successfully", response);
-            },
-            function(error) {
-                console.log("Failed to send email", error);
-            }
-        );
-    }
 
     function startTimer() {
 
@@ -301,7 +338,7 @@ document.addEventListener("DOMContentLoaded", function () {
             verifySection.appendChild(timerElement);
         }
 
-        timeLeft = 20;
+        timeLeft = 60;
 
         let resendButton = document.getElementById("resend-button");
 
@@ -315,9 +352,15 @@ document.addEventListener("DOMContentLoaded", function () {
             verifySection.appendChild(resendButton);
 
             // ✅ Attach listener ONLY once
-            resendButton.addEventListener("click", function () {
+            resendButton.addEventListener("click", async function () {
                 resendButton.style.display = "none";
-                generateVerificationCode();
+
+                const email = document.getElementById("email").value.trim();
+                await sendOtpBackend(email);
+
+                // 🔥 CLEAR old OTP input (ADD THIS LINE)
+                verificationCodeInput.value = "";
+
                 startTimer();
             });
         }
@@ -330,37 +373,45 @@ document.addEventListener("DOMContentLoaded", function () {
                 clearInterval(countdown);
                 timerElement.textContent = "Time expired. Request a new code.";
                 resendButton.style.display = "block";
-                codeValid = false;
             }
         }, 1000);
     }
 
-    verifyButton.addEventListener("click", function () {
+    verifyButton.addEventListener("click", async function () {
         const userCode = verificationCodeInput.value;
-        const errorElement = document.createElement("p");
-        const successMessage = document.createElement("p");
-        errorElement.style.color = "red";
-        successMessage.style.color = "green";
-        verifySection.appendChild(errorElement);
-        verifySection.appendChild(successMessage);
+        const email = document.getElementById("email").value.trim();
 
-        if (userCode == verificationCode && codeValid) {
+        // 🔥 Clear old messages
+        errorElement.textContent = "";
+        successMessage.textContent = "";
+
+        const result = await verifyOtpBackend(email, userCode);
+
+        if (result.valid) {
+
+            // 🛑 STOP TIMER
+            if (countdown) {
+                clearInterval(countdown);
+            }
+
+            // 🧹 Clear timer UI
+            const timerElement = document.getElementById("verification-timer");
+            if (timerElement) {
+                timerElement.textContent = "";
+            }
+            const resendButton = document.getElementById("resend-button");
+            if (resendButton) {
+                resendButton.style.display = "none";
+            }
+            const verifybutton = document.getElementById("verify-button");
+            if (verifybutton) {
+                verifybutton.style.display = "none";
+            }
+
             document.getElementById("account-section").style.display = "block";
-            errorElement.textContent = "";
             successMessage.textContent = "✅ Successfully verified";
-            clearInterval(countdown);
-            document.getElementById("verification-timer").style.display = "none";
-
-            setTimeout(() => {
-                errorElement.style.display = "none";
-            }, 2000);
-        } else if (!codeValid) {
-            errorElement.textContent = "⏳ Code expired. Request a new code.";
-            successMessage.textContent = "";
         } else {
-            errorElement.textContent = "❌ Incorrect code";
-            successMessage.textContent = "";
-            setTimeout(() => { errorElement.textContent = ""; }, 3000);
+            errorElement.textContent = "❌ Invalid or expired code";
         }
     });
 

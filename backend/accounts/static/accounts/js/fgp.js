@@ -51,15 +51,6 @@ window.addEventListener('DOMContentLoaded', () => {
   verifyOtpBtn.style.display = "none";
   submitBtn.style.display = "none";
 
-  // Initialize EmailJS
-  if (typeof emailjs !== "undefined") {
-    emailjs.init("zBRbT5XIlTvBaeBLA");
-    console.log("EmailJS initialized");
-  } else {
-    console.error("EmailJS not loaded");
-  }
-
-  let generatedOtp = null;
 
   const otpCooldown = 60;
   let otpTimerInterval = null;
@@ -130,20 +121,47 @@ window.addEventListener('DOMContentLoaded', () => {
     statusMessage.textContent = "";
   });
 
-  async function sendOtpEmail(email) {
-    generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    console.log("Generated OTP:", generatedOtp);
-
+  async function sendOtpBackend(email) {
     try {
-      const response = await emailjs.send("service_k2fe6nn", "template_atkh446", {
-        user_email: email,
-        verification_code: generatedOtp,
+      await fetch("/api/send-otp/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: email,
+          purpose: "forgot_password"
+        })
       });
-      console.log("EmailJS response:", response);
+
       return true;
+
     } catch (error) {
-      console.error("Failed to send OTP email:", error);
+      console.error("OTP send failed:", error);
       return false;
+    }
+  }
+
+
+  async function verifyOtpBackend(email, otp) {
+    try {
+      const res = await fetch("/api/verify-otp/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: email,
+          otp: otp,
+          purpose: "forgot_password"
+        })
+      });
+
+      return await res.json();
+
+    } catch (error) {
+      console.error("Verify failed:", error);
+      return { valid: false };
     }
   }
 
@@ -154,8 +172,7 @@ window.addEventListener('DOMContentLoaded', () => {
     sendOtpBtn.disabled = true;
     statusMessage.textContent = "";
 
-    const success = await sendOtpEmail(email);
-    if (success) {
+      const success = await sendOtpBackend(email);    if (success) {
       statusMessage.textContent = `✅ OTP sent to ${email}`;
       statusMessage.style.color = "#4caf50";
 
@@ -169,6 +186,7 @@ window.addEventListener('DOMContentLoaded', () => {
       sendOtpBtn.style.display = "none";      // 🔥 NEW
 
       otpInput.value = '';
+      statusMessage.textContent = "";
       otpInput.focus();
     } else {
       statusMessage.textContent = "❌ Failed to send OTP. Please try again.";
@@ -177,10 +195,13 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  verifyOtpBtn.addEventListener("click", () => {
+  verifyOtpBtn.addEventListener("click", async () => {
     const userOtp = otpInput.value.trim();
+    const email = emailInput.value.trim(); // 🔥 FIX
 
-    if (userOtp === generatedOtp) {
+    const result = await verifyOtpBackend(email, userOtp);
+
+    if (result.valid) {
       statusMessage.textContent = "✅ OTP verified! You can now reset your password.";
       statusMessage.style.color = "#4caf50";
 
@@ -189,10 +210,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
       passwordFieldsContainer.style.display = 'block';
 
-      submitBtn.style.display = "block";   // 🔥 NEW
+      submitBtn.style.display = "block";
       submitBtn.disabled = false;
     } else {
-      statusMessage.textContent = "❌ Invalid OTP. Please try again.";
+      statusMessage.textContent = "❌ Invalid or expired OTP.";
       statusMessage.style.color = "#f44336";
     }
   });

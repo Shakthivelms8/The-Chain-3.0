@@ -14,17 +14,9 @@ function getCSRFToken() {
 // === account.js ===
 
 let originalValues = {};  // Track initial field values
-let verificationCode = null;
-let codeValid = false;
 
-// Dynamically load EmailJS if not present
-if (!window.emailjs) {
-  const emailScript = document.createElement('script');
-  emailScript.src = 'https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js';
-  emailScript.onload = () => console.log('✅ EmailJS loaded');
-  emailScript.onerror = () => console.error('❌ EmailJS failed to load');
-  document.head.appendChild(emailScript);
-}
+
+
 
 function initAccountEdit() {
   const usernameInput = document.getElementById('username');
@@ -139,7 +131,6 @@ function initAccountEdit() {
   saveBtn.addEventListener('click', (e) => {
     e.preventDefault();
     const email = document.getElementById('email').value.trim();
-    codeValid = true;
     showOtpDialog(email);
   });
 }
@@ -158,8 +149,8 @@ function showOtpDialog(email) {
     </style>
     <div class="otp-dialog">
       <h3>Email Confirmation</h3>
-      <p>Enter the 4-digit OTP sent to your email</p>
-      <input type="text" id="otp-input" maxlength="4" />
+      <p>Enter the OTP sent to your email</p>
+      <input type="text" id="otp-input" maxlength="6" />
       <br>
       <button id="verify-otp-btn">Verify & Save</button>
       <button id="resend-otp-btn">Resend OTP</button>
@@ -167,40 +158,73 @@ function showOtpDialog(email) {
     </div>
   `;
   document.body.appendChild(otpOverlay);
-  sendOtp(email);
+  sendOtpBackend(email);
 
   document.getElementById('verify-otp-btn').onclick = async () => {
     const entered = document.getElementById('otp-input').value.trim();
     const msg = document.getElementById('otp-message');
-    if (entered == verificationCode && codeValid) {
+    const result = await verifyOtpBackend(email, entered);
+
+    if (result.valid) {
       document.body.removeChild(otpOverlay);
       await handleAccountSave();
     } else {
-      msg.textContent = codeValid ? '❌ Incorrect OTP' : '⏳ OTP expired';
+      msg.textContent = '❌ Invalid or expired OTP';
       msg.style.color = 'red';
     }
   };
 
-  document.getElementById('resend-otp-btn').onclick = () => {
-    sendOtp(email);
+  document.getElementById('resend-otp-btn').onclick = async () => {
+    await sendOtpBackend(email);
+    document.getElementById('otp-input').value = ""; // 🔥 add this
     document.getElementById('otp-message').textContent = '🔁 OTP resent';
   };
 }
 
-// Send OTP via EmailJS
-function sendOtp(email) {
-  verificationCode = Math.floor(1000 + Math.random() * 9000);
-  codeValid = true;
+// Send OTP via backend
+async function sendOtpBackend(email) {
+  try {
+    await fetch("/api/send-otp/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCSRFToken()
+      },
+      body: JSON.stringify({
+        email: email,
+        purpose: "profile_update"
+      })
+    });
 
-  if (window.emailjs) {
-    emailjs.init("zBRbT5XIlTvBaeBLA");
-    emailjs.send("service_k2fe6nn", "template_atkh446", {
-      verification_code: verificationCode,
-      user_email: email
-    }).then(
-      () => console.log("✅ OTP sent to", email),
-      (err) => console.error("❌ Failed to send OTP", err)
-    );
+    return true;
+
+  } catch (err) {
+    console.error("OTP send failed:", err);
+    return false;
+  }
+}
+
+
+async function verifyOtpBackend(email, otp) {
+  try {
+    const res = await fetch("/api/verify-otp/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCSRFToken()
+      },
+      body: JSON.stringify({
+        email: email,
+        otp: otp,
+        purpose: "profile_update"
+      })
+    });
+
+    return await res.json();
+
+  } catch (err) {
+    console.error("Verify failed:", err);
+    return { valid: false };
   }
 }
 

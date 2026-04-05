@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, Group, Permission
+from django.utils import timezone
 
 # Custom User model to replace UserCredentials and GoogleUser common fields
 class CustomUser(AbstractUser):
@@ -133,3 +134,21 @@ class Report(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.report_type} - {self.reference_date} ({self.status})"
+
+
+
+class OTP(models.Model):
+    email = models.EmailField(db_index=True)
+    otp = models.CharField(max_length=6)
+    purpose = models.CharField(max_length=50)  # register, forgot_password, etc.
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    is_used = models.BooleanField(default=False)
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def __str__(self):
+        return f"{self.email} | {self.purpose}"

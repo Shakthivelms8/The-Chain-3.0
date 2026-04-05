@@ -11,18 +11,9 @@ function loadCssFile(url) {
 export function initSecurityModule() {
   const changePasswordBtn = document.getElementById('trigger-password-change');
   changePasswordBtn.addEventListener('click', showVerificationDialog);
-  waitForEmailJSInit(); // Initialize EmailJS after it's available
 }
 
-function waitForEmailJSInit() {
-  const checkInterval = setInterval(() => {
-    if (typeof emailjs !== "undefined") {
-      emailjs.init("zBRbT5XIlTvBaeBLA");
-      console.log("✅ EmailJS initialized");
-      clearInterval(checkInterval);
-    }
-  }, 300);
-}
+
 
 // Fetch email from Django session
 async function fetchUserEmail() {
@@ -63,8 +54,6 @@ function showVerificationDialog() {
   });
 }
 // ✉️ SECTION 2: OTP Mechanism
-let verificationCode = null;
-let codeValid = false;
 let countdown = null;
 let timeLeft = 0;
 
@@ -77,7 +66,7 @@ function createOTPVerificationUI(email) {
       <h3>Verify</h3>
       <p class="dialog-email">${email}</p>
 
-      <input id="otp-input" placeholder="Enter OTP" />
+      <input id="otp-input" placeholder="Enter OTP" maxlength="6" />
 
       <div class="dialog-messages">
         <p id="otp-error"></p>
@@ -105,20 +94,22 @@ function createOTPVerificationUI(email) {
 
   if (sendOtpBtn) {
     sendOtpBtn.onclick = () => {
-      generateAndSendOTP(email);
+      sendOtpBackend(email);
+      document.getElementById("otp-input").value = "";
       startTimer();
     };
   }
 
   if (resendOtpBtn) {
-    resendOtpBtn.onclick = () => {
-      generateAndSendOTP(email);
+    resendOtpBtn.onclick = async () => {
+      await sendOtpBackend(email);
+      document.getElementById("otp-input").value = "";
       startTimer();
     };
   }
 
   if (verifyOtpBtn) {
-    verifyOtpBtn.onclick = () => {
+    verifyOtpBtn.onclick = async () => {
       const userCode = document.getElementById('otp-input')?.value.trim();
       const error = document.getElementById('otp-error');
       const success = document.getElementById('otp-success');
@@ -126,10 +117,10 @@ function createOTPVerificationUI(email) {
       if (error) error.style.display = 'none';
       if (success) success.style.display = 'none';
 
-      if (userCode === verificationCode?.toString() && codeValid) {
+      const result = await verifyOtpBackend(email, userCode);
+
+      if (result.valid) {
         clearInterval(countdown);
-        verificationCode = null;
-        codeValid = false;
 
         if (success) {
           success.textContent = "✅ OTP Verified";
@@ -141,18 +132,10 @@ function createOTPVerificationUI(email) {
 
         setTimeout(() => showPasswordChangeDialog(email), 800);
 
-      } else if (!codeValid) {
-        if (error) {
-          error.textContent = "⏳ Code expired. Request a new code.";
-          error.style.display = 'block';
-        }
       } else {
         if (error) {
-          error.textContent = "❌ Incorrect code";
+          error.textContent = "❌ Invalid or expired OTP";
           error.style.display = 'block';
-          setTimeout(() => {
-            if (error) error.style.display = 'none';
-          }, 3000);
         }
       }
     };
@@ -162,26 +145,50 @@ function createOTPVerificationUI(email) {
     closeDialogBtn.onclick = () => {
       dialog.style.display = 'none';
       clearInterval(countdown);
-      verificationCode = null;
     };
   }
 }
 
-function generateAndSendOTP(email) {
-  verificationCode = Math.floor(1000 + Math.random() * 9000); // 4-digit code
-  codeValid = true;
-
-  console.log("🔐 Generated OTP:", verificationCode); // for debug
-
-  if (window.emailjs) {
-    emailjs.send("service_k2fe6nn", "template_atkh446", {
-      verification_code: verificationCode,
-      user_email: email
-    }).then(response => {
-      console.log("📧 Email sent successfully:", response);
-    }).catch(error => {
-      console.error("❌ Failed to send email:", error);
+async function sendOtpBackend(email) {
+  try {
+    await fetch("/api/send-otp/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        email: email,
+        purpose: "change_password"
+      })
     });
+
+    return true;
+
+  } catch (err) {
+    console.error("OTP send failed:", err);
+    return false;
+  }
+}
+
+async function verifyOtpBackend(email, otp) {
+  try {
+    const res = await fetch("/api/verify-otp/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        email: email,
+        otp: otp,
+        purpose: "change_password"
+      })
+    });
+
+    return await res.json();
+
+  } catch (err) {
+    console.error("Verify failed:", err);
+    return { valid: false };
   }
 }
 
@@ -190,9 +197,9 @@ function startTimer() {
   const resendBtn = document.getElementById("resend-otp-btn");
   const sendBtn = document.getElementById("send-otp-btn");
 
-  timeLeft = 20;
+  timeLeft = 60;
 
-  if (timer) timer.textContent = `⏳ Time remaining: ${timeLeft} seconds`;
+  if (timer) timer.textContent = `Time remaining: ${timeLeft} seconds`;
   if (resendBtn) resendBtn.style.display = "none";
   if (sendBtn) sendBtn.style.display = "none";
 
@@ -205,7 +212,6 @@ function startTimer() {
 
     if (timeLeft <= 0) {
       clearInterval(countdown);
-      codeValid = false;
 
       if (timer) timer.textContent = "⌛ Time expired. Request a new code.";
       if (resendBtn) resendBtn.style.display = "inline-block";

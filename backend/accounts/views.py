@@ -1678,3 +1678,116 @@ def download_bulk_blogs_pdf(request):
     filename = f"{user_name}_journals.pdf"
 
     return FileResponse(buffer, as_attachment=True, filename=filename)
+
+
+import json, random
+from datetime import timedelta
+from django.http import JsonResponse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from .models import OTP
+from django.core.mail import send_mail
+
+
+
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
+from django.conf import settings
+
+@csrf_exempt
+def send_otp(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    data = json.loads(request.body)
+    email = data.get("email", "").strip().lower()
+    purpose = data.get("purpose")
+
+    if not email or not purpose:
+        return JsonResponse({"error": "Missing fields"}, status=400)
+
+    # ✅ Validate email
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({"error": "Invalid email"}, status=400)
+
+    # ✅ Rate limit (30 sec cooldown)
+    recent = OTP.objects.filter(
+        email=email,
+        purpose=purpose,
+        created_at__gte=timezone.now() - timedelta(seconds=30)
+    ).exists()
+
+    if recent:
+        return JsonResponse({"error": "Please wait before requesting another OTP"}, status=429)
+
+    # 🔥 delete old OTPs
+    OTP.objects.filter(email=email, purpose=purpose).delete()
+
+    otp = str(random.randint(100000, 999999))
+    expires_at = timezone.now() + timedelta(minutes=5)
+
+    OTP.objects.create(
+        email=email,
+        otp=otp,
+        purpose=purpose,
+        expires_at=expires_at
+    )
+
+    message = f"""Your OTP Code
+
+{otp}
+
+This code will expire in 5 minutes.
+
+If you did not request this, please ignore this email.
+
+— The Chain
+"""
+
+    try:
+        send_mail(
+            subject="The Chain - Your OTP Code",
+            message=message,
+            from_email="noreply@thechain.site",
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as e:
+        print(f"❌ Email send failed: {e}", flush=True)
+        return JsonResponse({"error": "Failed to send OTP email"}, status=500)
+
+    print(f"🔥 OTP sent to {email} [{purpose}]", flush=True)
+
+    return JsonResponse({"success": True})
+
+
+@csrf_exempt
+def verify_otp(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    data = json.loads(request.body)
+    email = data.get("email")
+    otp = data.get("otp")
+    purpose = data.get("purpose")
+
+    record = OTP.objects.filter(
+        email=email,
+        otp=otp,
+        purpose=purpose,
+        is_used=False
+    ).last()
+
+    if not record:
+        return JsonResponse({"valid": False})
+
+    if record.expires_at < timezone.now():
+        return JsonResponse({"valid": False, "message": "expired"})
+
+    record.is_used = True
+    record.save()
+
+    return JsonResponse({"valid": True})

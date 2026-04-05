@@ -61,6 +61,8 @@ urlpatterns = [
     path("api/delete-account/", views.delete_account_view),
     path('api/download-blog/<int:blog_id>/', views.download_blog_pdf, name='download_blog_pdf'),
     path('api/download-blogs/', views.download_bulk_blogs_pdf),
+    path("api/send-otp/", views.send_otp),
+    path("api/verify-otp/", views.verify_otp),
     
 
 
