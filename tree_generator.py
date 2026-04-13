@@ -14,6 +14,6 @@ def generate_tree(start_path, prefix=""):
             generate_tree(path, prefix + extension)
 
 if __name__ == "__main__":
-    root_path = "/home/ubuntu/The-Chain"
+    root_path = "/home/ubuntu/The-Chain/backend/media/reports"
     print(root_path)
     generate_tree(root_path)

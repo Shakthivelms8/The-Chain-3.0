@@ -1,7 +1,6 @@
+# 🔹 Django core
 from django.shortcuts import render, redirect
-from django.http import JsonResponse
-from django.http import HttpResponse
-from django.http import FileResponse
+from django.http import JsonResponse, HttpResponse, FileResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password, check_password
@@ -10,9 +9,17 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.views.decorators.http import require_POST
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 
-from .models import CustomUser, UserProfile, Blog, Library, JournalImage, Report
+# 🔹 Models
+from .models import (
+    CustomUser, UserProfile, Blog, Library,
+    JournalImage, Report, OTP
+)
+
+# 🔹 Internal modules
 from .llm_processor import (
     process_goalsheet_text,
     rephrase_text_with_ollama,
@@ -21,31 +28,40 @@ from .llm_processor import (
     generate_book_takeaways,
     analyze_journal_entry,
     generate_daily_report,
-    update_weekly_json,
-    generate_weekly_report,
-    update_monthly_json, 
     generate_monthly_report
+)
+from accounts.profiletracker import track_profile_change
 
+from .account_cleanup import (
+    collect_user_data,
+    generate_user_pdf,
+    delete_user_data
 )
 
+# 🔹 Google Auth
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
-from urllib.parse import urlparse
-from datetime import date
+# 🔹 Third-party
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Image
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.utils import ImageReader
+
+# 🔹 Standard library
 import os
 import io
 import json
 import re
 import logging
-import requests
-from django.utils import timezone
-from datetime import datetime, timedelta
-from accounts.profiletracker import track_profile_change
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Image
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.utils import ImageReader
+import random
+from datetime import date, datetime, timedelta
+from urllib.parse import urlparse
 from io import BytesIO
+
+# 🔹 External requests
+import requests
+
+
 
 def home_view(request):
     return render(request, 'accounts/home.html')
@@ -915,42 +931,6 @@ def get_daily_reports(request):
     return JsonResponse(data, safe=False)
 
 
-@login_required
-def get_weekly_reports(request):
-    user_profile = request.user.profile
-
-    reports = Report.objects.filter(
-        user=user_profile,
-        report_type="weekly"
-    ).order_by("-reference_date")
-
-    data = []
-
-    for report in reports:
-
-        full_path = os.path.join(settings.MEDIA_ROOT, report.file_path.replace("media/", ""))
-
-        print("📂 WEEKLY PATH:", full_path)
-
-        if not os.path.exists(full_path):
-            print("❌ Missing weekly file:", full_path)
-            continue
-
-        with open(full_path, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        data.append({
-            "title": f"Week of {report.reference_date}",
-            "preview": content[:250] + "...",
-            "full_text": content,
-            "status": report.status
-        })
-
-    print("📊 WEEKLY COUNT:", len(data))
-
-    return JsonResponse(data, safe=False)
-
-
 
 
 @login_required
@@ -966,8 +946,12 @@ def get_monthly_reports(request):
 
     for report in reports:
         try:
-            with open(report.file_path, "r", encoding="utf-8") as f:
-                full_text = f.read()
+            full_path = os.path.join(settings.MEDIA_ROOT, report.file_path.replace("media/", ""))
+            if not os.path.exists(full_path):
+                full_text = "Missing report file."
+            else:
+                with open(full_path, "r", encoding="utf-8") as f:
+                    full_text = f.read()
         except:
             full_text = "Error loading report."
 
@@ -1061,20 +1045,22 @@ def get_previous_week_id(current_week_id):
 def process_journal_and_generate_report(user_profile, journal_text):
     print("🔥 PIPELINE STARTED")
 
-    from datetime import timedelta
     from django.utils import timezone
     import os
+    import json
 
     user_id = user_profile.user.id
 
-    # ✅ CORRECT TIME HANDLING
+    # =========================================
+    # 🕒 TIME HANDLING
+    # =========================================
     now = timezone.localtime()
     today_date = now.date()
     today_str = today_date.strftime("%Y-%m-%d")
 
-    # 🔥 WEEK ID + WEEK START
-    week_id = now.strftime("%Y-W%W")
-    week_start = today_date - timedelta(days=today_date.weekday())
+    # 🆕 YEAR + MONTH
+    year = today_date.strftime("%Y")
+    month_id = today_date.strftime("%Y-%m")
 
     # =========================================
     # 🧠 LLM PROCESSING
@@ -1087,29 +1073,42 @@ def process_journal_and_generate_report(user_profile, journal_text):
         return None
 
     # =========================================
-    # 📁 SAVE DAILY REPORT
+    # 📁 DIRECTORY SETUP (YEAR → MONTH)
     # =========================================
-# =========================================
-# 📁 MONTH-BASED STORAGE (NEW)
-# =========================================
-    month_id = today_date.strftime("%Y-%m")
-
-    daily_dir = os.path.join(
+    base_dir = os.path.join(
         "media/reports",
         str(user_id),
-        month_id,
-        "daily"
+        year,
+        month_id
     )
 
-    os.makedirs(daily_dir, exist_ok=True)
+    daily_dir = os.path.join(base_dir, "daily")
+    daily_json_dir = os.path.join(daily_dir, "json")
 
+    os.makedirs(daily_dir, exist_ok=True)
+    os.makedirs(daily_json_dir, exist_ok=True)
+
+    # =========================================
+    # 📄 SAVE DAILY TEXT REPORT
+    # =========================================
     daily_file_path = os.path.join(daily_dir, f"{today_str}.txt")
 
     with open(daily_file_path, "w", encoding="utf-8") as f:
         f.write(report_text)
 
     # =========================================
-    # 🧠 SAFE FIELD LENGTH
+    # 🧾 SAVE DAILY JSON
+    # =========================================
+    daily_json_path = os.path.join(daily_json_dir, f"{today_str}.json")
+
+    with open(daily_json_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "date": today_str,
+            "analysis": analysis
+        }, f, indent=2)
+
+    # =========================================
+    # 🧠 SAFE FIELD LENGTH (DB)
     # =========================================
     emotion = (analysis.get("emotion") or "")[:100]
     energy = (analysis.get("energy_level") or "")[:50]
@@ -1129,37 +1128,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
         }
     )
 
-    # =========================================
-    # 📊 WEEKLY JSON UPDATE
-    # =========================================
-    # =========================================
-    # 📊 WEEKLY JSON UPDATE (MONTH-BASED)
-    # =========================================
-    entry_data = {
-        "date": today_str,
-        "analysis": analysis
-    }
-
-    # 🔥 IMPORTANT: use week_start month (NOT today)
-    week_month_id = today_date.strftime("%Y-%m")
-    weekly_json_dir = os.path.join(
-        "media/reports",
-        str(user_id),
-        week_month_id,
-        "weekly"
-    )
-
-    os.makedirs(weekly_json_dir, exist_ok=True)
-
-    print("🔥 UPDATING WEEKLY JSON")
-
-    week_data = update_weekly_json(
-        user_id,
-        entry_data,
-        weekly_json_dir   # 👈 NEW PARAM
-    )
-
-    print(f"📊 Weekly entries: {len(week_data.get('entries', []))}")
+    print("✅ Daily report + JSON saved successfully")
 
     return report_text
 
@@ -1404,120 +1373,30 @@ def delete_account_view(request):
     if request.method != "POST":
         return JsonResponse({"error": "Invalid request"}, status=405)
 
-    user = request.user
-    profile = user.profile
-
-    # 🔥 Prepare PDF buffer
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer)
-
-    styles = getSampleStyleSheet()
-    content = []
-
-    # ----------------------------
-    # 📓 Journals
-    # ----------------------------
-    blogs = Blog.objects.filter(user=profile)
-
-    for blog in blogs:
-        try:
-            with blog.content_file.open("r") as f:
-                text = f.read()
-
-            content.append(Paragraph(f"<b>Journal - {blog.created_at}</b>", styles["Heading3"]))
-            content.append(Spacer(1, 10))
-
-            # Split safely into lines (prevents PDF corruption)
-            for line in text.split("\n"):
-                content.append(Paragraph(line, styles["Normal"]))
-
-            content.append(Spacer(1, 20))
-
-        except Exception as e:
-            print("Blog read error:", e)
-            continue
-
-    # ----------------------------
-    # 📊 Reports
-    # ----------------------------
-    reports = Report.objects.filter(user=profile)
-
-    for report in reports:
-        try:
-            if os.path.exists(report.file_path):
-                with open(report.file_path, "r") as f:
-                    text = f.read()
-
-                content.append(Paragraph(f"<b>Report - {report.reference_date}</b>", styles["Heading3"]))
-                content.append(Spacer(1, 10))
-
-                for line in text.split("\n"):
-                    content.append(Paragraph(line, styles["Normal"]))
-
-                content.append(Spacer(1, 20))
-
-        except Exception as e:
-            print("Report read error:", e)
-            continue
-
-    # ----------------------------
-    # 🧾 Build PDF safely
-    # ----------------------------
     try:
-        doc.build(content)
-        buffer.seek(0)
-        pdf = buffer.read()
+        user = request.user
+
+        # 🔥 STEP 1: Collect all user data
+        data = collect_user_data(user)
+
+        # 🔥 STEP 2: Generate PDF FIRST
+        pdf = generate_user_pdf(data)
+
+        if not pdf:
+            return JsonResponse({"error": "PDF generation failed"}, status=500)
+
+        # 🔥 STEP 3: Delete user data
+        delete_user_data(data)
+
+        # 🔥 STEP 4: Return PDF
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="your_data.pdf"'
+
+        return response
+
     except Exception as e:
-        print("PDF generation failed:", e)
-        return JsonResponse({"error": "Failed to generate PDF"}, status=500)
-    finally:
-        buffer.close()
-
-    # ----------------------------
-    # 🗑️ Delete MEDIA FILES
-    # ----------------------------
-
-    # Delete blog files
-    for blog in blogs:
-        try:
-            if blog.content_file:
-                blog.content_file.delete(save=False)
-        except Exception as e:
-            print("Blog file delete error:", e)
-
-    # Delete report files
-    for report in reports:
-        try:
-            if os.path.exists(report.file_path):
-                os.remove(report.file_path)
-        except Exception as e:
-            print("Report file delete error:", e)
-
-    # Delete profile files
-    try:
-        if profile.profile_picture:
-            profile.profile_picture.delete(save=False)
-    except Exception as e:
-        print("Profile picture delete error:", e)
-
-    try:
-        if profile.goalsheet_file:
-            profile.goalsheet_file.delete(save=False)
-    except Exception as e:
-        print("Goalsheet delete error:", e)
-
-    # ----------------------------
-    # 🧨 Delete USER + DB records
-    # ----------------------------
-    user.delete()
-
-    # ----------------------------
-    # 📄 Return PDF
-    # ----------------------------
-    response = HttpResponse(pdf, content_type="application/pdf")
-    response["Content-Disposition"] = 'attachment; filename="your_data.pdf"'
-
-    return response
+        print("❌ Delete flow failed:", e)
+        return JsonResponse({"error": "Delete failed"}, status=500)
 
 @login_required
 def download_blog_pdf(request, blog_id):
@@ -1678,22 +1557,6 @@ def download_bulk_blogs_pdf(request):
     filename = f"{user_name}_journals.pdf"
 
     return FileResponse(buffer, as_attachment=True, filename=filename)
-
-
-import json, random
-from datetime import timedelta
-from django.http import JsonResponse
-from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
-from .models import OTP
-from django.core.mail import send_mail
-
-
-
-from django.core.mail import send_mail
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
-from django.conf import settings
 
 @csrf_exempt
 def send_otp(request):

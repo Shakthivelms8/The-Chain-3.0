@@ -4,34 +4,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Peaceful Journal</title>
+    <title>The Chain</title>
+    
+    <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
+    <link rel="alternate icon" href="{% static 'accounts/icons/favicon2.png' %}">
     <link rel="stylesheet" href="{% static 'accounts/css/base.css' %}">
     <link rel="stylesheet" href="{% static 'accounts/css/home.css' %}?v={% now 'U' %}">
     <script defer src="{% static 'accounts/js/home.js' %}?v={% now 'U' %}"></script>
 </head>
+
 <body>
-    <div class="container">
-        <div class="logo">
-            <div class="eclipse"></div>
-        </div>
 
-        <div class="hero-text">
-            <h1>Grow in peace,<br>one day at a time.</h1>
-            <div class="buttons">
-                <button class="btn bronze" onclick="window.location.href='/register/'">Begin Journey</button>
-                <button class="btn outline" onclick="window.location.href='/signin/'">Continue</button>
-            </div>
-        </div>
+<!-- HERO -->
+<section class="hero box">
 
-        <div class="cards">
-            <div class="card">Reflect</div>
-            <div class="card">Refine</div>
-            <div class="card">Rise</div>
-        </div>
+    <div class="app-name">THE CHAIN</div>
+    <div class="eclipse"></div>
 
-        <footer>
-            <p>A mindful space for continuous growth.</p>
-        </footer>
+    <h1>
+        You've been moving fast.<br>
+        Maybe it's time to understand yourself.
+    </h1>
+
+    <p class="sub">
+        The Chain helps you track your thoughts, analyze behavior,
+        and build consistent habits over time.
+    </p>
+
+    <div class="buttons">
+        <button class="btn bronze" onclick="location.href='/register/'">Begin</button>
+        <button class="btn outline" onclick="location.href='/signin/'">Continue</button>
     </div>
+</section>
+
+
+<!-- FLOW -->
+<section class="flow">
+
+    <div class="step box">
+        <h2>Write</h2>
+        <p>The Chain lets you log daily entries using text and images.</p>
+    </div>
+
+    <div class="step box">
+        <h2>Analyze</h2>
+        <p>The Chain analyzes emotions, behavior, and patterns using AI.</p>
+    </div>
+
+    <div class="step box">
+        <h2>Track</h2>
+        <p>The Chain converts daily data into monthly and yearly insights.</p>
+    </div>
+
+</section>
+
+
+<!-- INTELLIGENCE -->
+<section class="box">
+    <h2>System Intelligence</h2>
+
+    <p>
+        The Chain detects emotional trends, consistency, and missed days.
+        It works automatically without manual tracking.
+    </p>
+</section>
+
+
+<!-- FEATURES -->
+<section class="features">
+
+    <div class="feature box">
+        <h3>Journaling</h3>
+        <p>The Chain can be used to write and store daily entries with images.</p>
+    </div>
+
+    <div class="feature box">
+        <h3>AI Analysis</h3>
+        <p>The Chain helps identify patterns in emotions and behavior.</p>
+    </div>
+
+    <div class="feature box">
+        <h3>Reports</h3>
+        <p>The Chain generates daily and monthly reports automatically.</p>
+    </div>
+
+    <div class="feature box">
+        <h3>Growth System</h3>
+        <p>The Chain recommends books and insights based on your goals.</p>
+    </div>
+
+</section>
+
+
+<!-- FINAL -->
+<section class="box">
+    <h2>Built for long-term tracking</h2>
+
+    <p>
+        The Chain organizes your data over time so you can
+        measure progress, consistency, and behavioral change.
+    </p>
+</section>
+
 </body>
 </html>

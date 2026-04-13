@@ -51,7 +51,6 @@ urlpatterns = [
     path("api/refresh-library/", views.refresh_library, name="refresh_library"),
     path("api/book-takeaways/", views.get_book_takeaways, name="book_takeaways"),
     path("api/reports/daily/", views.get_daily_reports),
-    path("api/reports/weekly/", views.get_weekly_reports),
     path("api/reports/monthly/", views.get_monthly_reports, name="monthly_reports"),
     path("api/reports/generate/", views.generate_report_now, name="generate_report_now"),
     path("api/save-journal-for-date/", views.save_journal_for_date),

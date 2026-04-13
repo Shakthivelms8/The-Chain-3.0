@@ -163,18 +163,32 @@ document.addEventListener("DOMContentLoaded", () => {
         mobileToggle.addEventListener("click", (e) => {
             e.stopPropagation();
 
-            sidebar.classList.toggle("active");   // slide
-            sidebar.classList.add("expanded");    // 🔥 ensure content visible
+            const isOpen = sidebar.classList.contains("active");
 
-            overlay.classList.toggle("active");
+            if (!isOpen) {
+                // OPEN
+                sidebar.classList.add("active");
+                sidebar.classList.add("expanded");
+                overlay.classList.add("active");
+
+                document.body.classList.add("sidebar-open"); // 🔥 LOCK SCROLL
+
+            } else {
+                // CLOSE
+                sidebar.classList.remove("active");
+                overlay.classList.remove("active");
+
+                document.body.classList.remove("sidebar-open"); // 🔥 UNLOCK
+            }
         });
 
         // ✅ CLOSE HANDLER
         overlay.addEventListener("click", () => {
             sidebar.classList.remove("active");
             overlay.classList.remove("active");
-        });
 
+            document.body.classList.remove("sidebar-open"); // 🔥 UNLOCK
+        });
         
 
     } else if (originalToggle) {
@@ -187,8 +201,10 @@ document.addEventListener("DOMContentLoaded", () => {
             // 🔥 Sync overlay with sidebar state
             if (isExpanded) {
                 overlay.classList.add("active");
+                document.body.classList.add("sidebar-open"); // 🔥 LOCK
             } else {
                 overlay.classList.remove("active");
+                document.body.classList.remove("sidebar-open"); // 🔥 UNLOCK
             }
         });
 
@@ -201,6 +217,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!isClickInsideSidebar && !isClickOnToggle) {
                 sidebar.classList.remove("expanded");
                 overlay.classList.remove("active");
+
+                document.body.classList.remove("sidebar-open"); // 🔥 UNLOCK
             }
         });
     }
@@ -854,8 +872,167 @@ async function openMissedDay(date) {
     }
 }
 
+
+
+
+
 // === Initialize Dashboard ===
 document.addEventListener("DOMContentLoaded", initDashboard);
 
+function initMobileJournal() {
+    const btn = document.getElementById("start-journaling-btn");
+    const lowerMid = document.getElementById("lower-mid");
+
+    if (!btn || !lowerMid) return;
+
+    let justOpened = false;
+    let closeBtn = null; // 🔥 dynamic X button
+
+    /* ============================= */
+    /* BLOCK PASS-THROUGH */
+    /* ============================= */
+
+    lowerMid.addEventListener("click", (e) => e.stopPropagation());
+    lowerMid.addEventListener("touchstart", (e) => e.stopPropagation());
+
+    /* ============================= */
+    /* CREATE CLOSE BUTTON */
+    /* ============================= */
+
+    function createCloseButton() {
+        if (closeBtn || window.innerWidth > 768) return;
+
+        closeBtn = document.createElement("div");
+        closeBtn.innerHTML = "✕";
+
+        // 🔥 inline styling (no CSS file needed)
+        Object.assign(closeBtn.style, {
+            position: "absolute",
+            top: "18px",
+            right: "16px",
+            width: "32px",
+            height: "32px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "18px",
+            color: "#e6fff2",
+            background: "rgba(0,0,0,0.4)",
+            borderRadius: "50%",
+            backdropFilter: "blur(6px)",
+            zIndex: "9999",
+            cursor: "pointer",
+            userSelect: "none",
+        });
+
+        closeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            btn.click(); // 🔥 reuse original logic
+        });
+
+        lowerMid.appendChild(closeBtn);
+    }
+
+    function removeCloseButton() {
+        if (closeBtn) {
+            closeBtn.remove();
+            closeBtn = null;
+        }
+    }
+
+    /* ============================= */
+    /* BUTTON OPEN / CLOSE */
+    /* ============================= */
+
+    btn.addEventListener("click", (e) => {
+        if (window.innerWidth <= 768) {
+            e.stopPropagation();
+
+            const isOpen = document.body.classList.contains("mobile-journal-open");
+
+            if (!isOpen) {
+                // OPEN
+                document.body.classList.remove("mobile-journal-closing");
+                document.body.classList.add("mobile-journal-open");
+
+                const scrollY = window.scrollY;
+                document.body.dataset.scrollY = scrollY;
+
+                document.body.style.position = "fixed";
+                document.body.style.top = `-${scrollY}px`;
+                document.body.style.left = "0";
+                document.body.style.right = "0";
+
+                createCloseButton(); // 🔥 show X
+
+                justOpened = true;
+                setTimeout(() => (justOpened = false), 150);
+
+            } else {
+                closeMobileJournal();
+                removeCloseButton(); // 🔥 remove X
+            }
+        }
+    });
+
+    /* ============================= */
+    /* OUTSIDE CLICK */
+    /* ============================= */
+
+    document.addEventListener("touchstart", (e) => {
+        if (window.innerWidth > 768) return;
+
+        const isOpen = document.body.classList.contains("mobile-journal-open");
+        if (!isOpen || justOpened) return;
+
+        if (lowerMid.contains(e.target) || btn.contains(e.target)) return;
+
+        btn.click();
+    });
+
+    /* ============================= */
+    /* PREVENT BACKGROUND SCROLL */
+    /* ============================= */
+
+    document.addEventListener("touchmove", (e) => {
+        if (window.innerWidth > 768) return;
+
+        const isOpen = document.body.classList.contains("mobile-journal-open");
+        if (!isOpen) return;
+
+        if (lowerMid.contains(e.target)) return;
+
+        e.preventDefault();
+    }, { passive: false });
+}
 
 
+/* ============================= */
+/* CLOSE FUNCTION */
+/* ============================= */
+
+function closeMobileJournal() {
+    const body = document.body;
+
+    // 🔥 trigger animation
+    body.classList.add("mobile-journal-closing");
+
+    // 🔥 delay actual close
+    setTimeout(() => {
+        body.classList.remove("mobile-journal-open");
+        body.classList.remove("mobile-journal-closing");
+
+        const scrollY = body.dataset.scrollY || 0;
+
+        body.style.position = "";
+        body.style.top = "";
+        body.style.left = "";
+        body.style.right = "";
+
+        window.scrollTo(0, parseInt(scrollY));
+    }, 250); // matches CSS timing
+}
+
+
+/* INIT */
+document.addEventListener("DOMContentLoaded", initMobileJournal);

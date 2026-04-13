@@ -1,58 +1,98 @@
 {% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- =========================================
+         📄 META
+    ========================================= -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chain | Goalsheet</title>
 
-{% block content %}
-<div class="back-btn-container" style="max-width:1100px; margin: 24px auto 0;">
-    <a href="{% url 'dashboard' %}" class="back-btn">&larr; Back to Dashboard</a>
+    <!-- Optional description -->
+    <meta name="description" content="Define your goals, values, and direction with clarity.">
+
+    <!-- =========================================
+         🎨 CSS
+    ========================================= -->
+    <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'accounts/css/goalsheet.css' %}?v={% now 'U' %}">
+</head>
+
+<body>
+
+<!-- =========================================
+     🔙 BACK BUTTON
+========================================= -->
+<div class="back-btn-container">
+    <a href="{% url 'dashboard' %}" class="back-btn">← Back-to Dashboard</a>
 </div>
 
-<div class="goalsheet-page" style="max-width:1100px; margin: 20px auto 80px;">
-    <!-- Left Section -->
-    <div class="goalsheet-left">
-        <h2 class="page-title">Big Picture</h2>
+<!-- =========================================
+     📦 MAIN CONTENT
+========================================= -->
+<div class="goalsheet-page">
 
-        <!-- message (only shown when there is NO goalsheet) -->
+    <!-- HEADER -->
+    <div class="goalsheet-left">
+        <h1 class="page-title">Big Picture</h1>
+
         <div id="no-goal-message">
             <p>You don't have a goalsheet yet.</p>
         </div>
 
-        <!-- Create / View button (outside the message so it doesn't vanish) -->
         <div style="margin-top: 12px;">
-            <button id="create-goalsheet-btn" class="primary-btn">Create a Goalsheet</button>
+            <button id="create-goalsheet-btn" class="primary-btn">
+                Create a Goalsheet
+            </button>
         </div>
     </div>
 
-    <!-- Divider -->
-    <div class="divider-line"></div>
-
-    <!-- Right Section -->
+    <!-- MAIN PANEL -->
     <div class="goalsheet-right">
-        <!-- Editor (hidden by default) -->
-        <div id="goalsheet-editor" style="display: none;">
-            <textarea id="goal-text" placeholder="Write your goals, visions, and aspirations here..."></textarea>
 
-            <div class="btn-container" style="margin-top:12px;">
-                <!-- Primary save (AI) - JS shows/hides this -->
-                <button id="save-goalsheet-btn" class="primary-btn" style="display:none;">Save Goalsheet</button>
-                <!-- Note: the "Save with No AI" button is created by JS in edit mode (id = save-raw-btn) -->
+        <!-- ================= EDITOR ================= -->
+        <div id="goalsheet-editor" style="display: none;">
+
+            <div class="goal-paper">
+                <textarea id="goal-text"></textarea>
+            </div>
+
+            <p class="goal-hint">
+                Write your future like it already happened.
+            </p>
+
+            <div class="btn-container">
+                <button id="save-goalsheet-btn" class="primary-btn" style="display:none;">
+                    Save Goalsheet
+                </button>
             </div>
 
             <p id="goal-status" class="status-text"></p>
         </div>
 
-        <!-- Preview (hidden by default) -->
+        <!-- ================= PREVIEW ================= -->
         <div id="goalsheet-preview" style="display: none;">
+
             <div class="preview-box" id="preview-box">
                 <p id="preview-text"></p>
             </div>
 
-            <div style="margin-top:12px;">
-                <button id="edit-goal-btn" class="secondary-btn">Edit Goalsheet</button>
+            <div style="margin-top: 12px;">
+                <button id="edit-goal-btn" class="secondary-btn">
+                    Edit Goalsheet
+                </button>
             </div>
+
         </div>
+
     </div>
 </div>
 
-<!-- Keep CSS + JS paths the same -->
-<link rel="stylesheet" href="{% static 'accounts/css/goalsheet.css' %}?v={% now 'U' %}">
+<!-- =========================================
+     ⚙️ JS
+========================================= -->
 <script src="{% static 'accounts/js/goalsheet.js' %}?v={% now 'U' %}"></script>
-{% endblock %}
+
+</body>
+</html>

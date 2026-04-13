@@ -1,139 +1,244 @@
-/* === GOALSHEET PAGE — CINEMATIC THEME (Balanced Layout) === */
+/* =========================================
+   🌌 GOALSHEET — CLEAN JOURNAL EXPERIENCE
+   ========================================= */
 
 body {
     margin: 0;
     font-family: 'Inter', sans-serif;
-    background-color: #0A0E0C;
+    background: #070b09;  /* solid color */
     color: #DCDCDC;
-    height: 100vh;
-    overflow: hidden; /* prevent full page scroll */
 }
 
-/* Layout split */
+/* =========================================
+   📦 PAGE CONTAINER (VERTICAL FLOW)
+   ========================================= */
+
 .goalsheet-page {
-    display: flex;
-    justify-content: space-between;
-    align-items: stretch;
-    height: 70vh;
-    padding: 20px 60px 20px; /* balanced top and bottom padding */
-    color: #DCDCDC;
-    background: #0A0E0C;
-    gap: 40px;
-    box-sizing: border-box;
-    overflow: hidden;
-    transform: translateY(-15px); /* lift everything slightly upward */
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 20px;
 }
 
-/* Left section */
+/* =========================================
+   🔙 BACK BUTTON
+   ========================================= */
+
+.back-btn-container {
+    margin-bottom: 20px;
+}
+
+.back-btn {
+    display: inline-block;
+    font-size: 0.9rem;          /* 🔥 smaller */
+    padding: 4px 8px;           /* 🔥 compact */
+    color: #9aa39a;             /* subtle */
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    transition: color 0.2s ease;
+    margin-top: 20px;
+}
+
+/* hover = soft highlight */
+.back-btn:hover {
+    color: #C49B66;
+}
+/* =========================================
+   🧠 HEADER SECTION
+   ========================================= */
+
 .goalsheet-left {
-    flex: 1;
-    padding-right: 40px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    margin-bottom: 30px;
 }
 
 .page-title {
-    font-size: 1.8rem;
-    margin-bottom: 20px;
-    color: #DCDCDC;
-    letter-spacing: 1px;
+    font-size: 2.6rem;
+    margin-bottom: 15px;
+    color: #E5E5E5;
 }
 
-/* Divider line */
-.divider-line {
-    width: 2px;
-    background: linear-gradient(to bottom, #2A2A2A, #C49B66, #2A2A2A);
-    border-radius: 2px;
-    box-shadow: 0 0 8px rgba(196, 155, 102, 0.3);
+/* Message */
+#no-goal-message p {
+    color: #9aa39a;
+    margin-bottom: 10px;
 }
 
-/* Right section */
+/* =========================================
+   🧾 MAIN CONTENT (EDITOR / PREVIEW)
+   ========================================= */
+
 .goalsheet-right {
-    flex: 2;
-    background-color: #1A2320;
-    border-radius: 12px;
-    padding: 30px;
-    box-shadow: 0 0 20px rgba(0,0,0,0.3);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    overflow: hidden;
+    background: rgba(20, 28, 25, 0.85);
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.4);
+    backdrop-filter: blur(6px);
 }
 
-/* Textarea styling */
-textarea {
+/* subtle separator */
+.goalsheet-right::before {
+    content: "";
+    display: block;
+    height: 1px;
     width: 100%;
-    height: 280px; /* reduced height */
-    background: #2A2A2A;
-    color: #DCDCDC;
-    border: 1px solid #444;
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 1rem;
-    resize: vertical;
+    background: linear-gradient(to right, transparent, #C49B66, transparent);
+    margin-bottom: 20px;
+    opacity: 0.4;
+}
+
+/* =========================================
+   📜 PAPER EDITOR
+   ========================================= */
+
+.goal-paper {
+    background: linear-gradient(135deg, #f5ecd9, #e6d3a3);
+    border-radius: 12px;
+    padding: 22px;
+    border: 1px solid #c4a86b;
+
+    box-shadow:
+        inset 0 0 40px rgba(0,0,0,0.25),
+        0 10px 25px rgba(0,0,0,0.5);
+
+    position: relative;
+}
+
+/* subtle paper grain */
+.goal-paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.15;
+    pointer-events: none;
+}
+
+/* textarea becomes invisible writing layer */
+#goal-text {
+    width: 100%;
+    height: 260px;
+
+    background: transparent;
+    border: none;
     outline: none;
-    transition: border 0.3s, box-shadow 0.3s;
-    margin-bottom: 10px; /* spacing below text area */
+    resize: none;
+
+    font-family: 'Georgia', serif;
+    font-size: 1.08rem;
+    line-height: 1.75;
+    color: #2c2a26;
+
+    letter-spacing: 0.3px;
 }
 
-textarea:focus {
-    border-color: #C49B66;
-    box-shadow: 0 0 8px rgba(196,155,102,0.4);
+/* focus glow */
+.goal-paper:focus-within {
+    box-shadow:
+        inset 0 0 40px rgba(0,0,0,0.25),
+        0 0 18px rgba(196,155,102,0.6);
 }
 
-/* Buttons container */
-.btn-container {
+/* hint */
+.goal-hint {
     margin-top: 10px;
+    font-size: 0.9rem;
+    color: #8b7d5c;
+    font-style: italic;
+}
+
+/* =========================================
+   🔘 BUTTONS
+   ========================================= */
+
+.btn-container {
+    margin-top: 15px;
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
 }
 
-/* Primary & Secondary Buttons (Unified Cinematic Style) */
 .primary-btn,
 .secondary-btn,
 .secondary-save-btn {
     border: none;
     border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: all 0.3s;
     padding: 10px 18px;
-    background-color: #C49B66;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+/* Primary */
+.primary-btn {
+    background: #C49B66;
     color: #0A0E0C;
 }
 
-.primary-btn:hover,
-.secondary-btn:hover,
-.secondary-save-btn:hover:not(:disabled) {
-    background-color: #FFD700;
-    box-shadow: 0 0 10px rgba(196,155,102,0.4);
-    transform: scale(1.02);
+.primary-btn:hover {
+    background: #FFD700;
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px rgba(196,155,102,0.5);
 }
 
-/* Secondary save button variant */
-.secondary-save-btn {
-    background-color: #2A2A2A;
+/* Secondary */
+.secondary-btn {
+    background: #2A2A2A;
     color: #DCDCDC;
     border: 1px solid #444;
 }
 
-.secondary-save-btn:hover:not(:disabled) {
-    background-color: #C49B66;
+.secondary-btn:hover {
+    background: #C49B66;
     color: #0A0E0C;
 }
 
-/* Disabled state */
-button:disabled,
-.disabled-btn {
-    opacity: 0.5;
-    cursor: not-allowed;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
+/* Save without AI */
+.secondary-save-btn {
+    background: #1E1E1E;
+    color: #aaa;
+    border: 1px solid #333;
 }
 
-/* Status text */
+.secondary-save-btn:hover:not(:disabled) {
+    background: #C49B66;
+    color: #0A0E0C;
+}
+
+/* Disabled */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   📊 PREVIEW SECTION
+   ========================================= */
+
+.preview-box {
+    background: linear-gradient(145deg, #141c19, #0e1412);
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #2a2a2a;
+
+    max-height: 50vh;
+    overflow-y: auto;
+
+    white-space: pre-wrap;
+    line-height: 1.7;
+    font-size: 1rem;
+
+    box-shadow:
+        inset 0 0 20px rgba(0,0,0,0.4),
+        0 0 15px rgba(0,0,0,0.6);
+}
+
+.preview-box strong {
+    color: #C49B66;
+}
+
+/* =========================================
+   🧾 STATUS TEXT
+   ========================================= */
+
 .status-text {
     margin-top: 10px;
     font-size: 0.9rem;
@@ -141,76 +246,35 @@ button:disabled,
     text-align: center;
 }
 
-/* Preview box (structured goalsheet display) */
-.preview-box {
-    background: #1A2320;
-    padding: 25px;
-    border-radius: 10px;
-    border: 1px solid #333;
-    box-shadow: 0 0 15px rgba(0,0,0,0.4);
-    max-height: 40vh; /* fits screen better */
-    overflow-y: auto;
-    white-space: pre-wrap;
-    line-height: 1.6;
-    color: #DCDCDC;
-    font-size: 1rem;
-    scrollbar-width: thin;
-    scrollbar-color: #C49B66 #1A2320;
+/* =========================================
+   ❌ CANCEL BUTTON
+   ========================================= */
+
+.cancel-edit-btn {
+    background: #3A1E1E;
+    color: #FF6B6B;
+    border: 1px solid #5A2B2B;
 }
 
-.preview-box strong {
-    color: #C49B66;
-}
-
-/* Edit button */
-#edit-goal-btn {
-    margin-top: 15px;
-}
-
-/* No goal message */
-#no-goal-message p {
-    margin-bottom: 15px;
-    font-size: 1rem;
-    color: #A8B2A5;
-}
-
-/* Back button container */
-.back-btn-container {
-    display: flex;
-    justify-content: flex-start;
-    margin-bottom: 1.2rem;
-}
-
-/* Back button style */
-.back-btn {
-    display: inline-block;
-    padding: 8px 16px;
-    background-color: #2A2A2A;
-    color: #DCDCDC;
-    border-radius: 6px;
-    text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    border: 1px solid #444;
-    transition: all 0.3s ease;
-}
-
-.back-btn:hover {
-    background-color: #C49B66;
+.cancel-edit-btn:hover {
+    background: #FF6B6B;
     color: #0A0E0C;
-    box-shadow: 0 0 8px rgba(196,155,102,0.3);
 }
 
-/* Loader (centered cinematic overlay) */
+/* =========================================
+   ⏳ LOADER
+   ========================================= */
+
 .loader {
     display: none;
-    align-items: center;
-    justify-content: center;
     position: fixed;
     inset: 0;
-    background: rgba(10,14,12,0.7);
+    background: rgba(10,14,12,0.75);
+    backdrop-filter: blur(6px);
     z-index: 9999;
-    backdrop-filter: blur(5px);
+
+    justify-content: center;
+    align-items: center;
 }
 
 .loader span {
@@ -226,48 +290,16 @@ button:disabled,
     to { transform: rotate(360deg); }
 }
 
-/* Responsive adjustments */
-@media (max-width: 900px) {
-    body {
-        overflow-y: auto; /* allow scrolling on small devices */
-    }
+/* =========================================
+   📱 RESPONSIVE
+   ========================================= */
+
+@media (max-width: 768px) {
     .goalsheet-page {
-        flex-direction: column;
-        padding: 20px;
-        height: auto;
-        overflow: visible;
-        transform: none;
+        padding: 15px;
     }
-    .goalsheet-left {
-        padding-right: 0;
-        text-align: center;
-        justify-content: flex-start;
-    }
-    .goalsheet-right {
-        padding: 20px;
-        height: auto;
-    }
-    textarea {
+
+    #goal-text {
         height: 200px;
     }
 }
-
-/* Cancel button (distinct red-accented style) */
-.cancel-edit-btn {
-    background-color: #3A1E1E;
-    color: #FF6B6B;
-    border: 1px solid #5A2B2B;
-    border-radius: 6px;
-    padding: 10px 18px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.cancel-edit-btn:hover {
-    background-color: #FF6B6B;
-    color: #0A0E0C;
-    box-shadow: 0 0 10px rgba(255, 107, 107, 0.4);
-    transform: scale(1.03);
-}
-

@@ -7,13 +7,12 @@ import json
 from accounts.models import UserProfile, Blog, Report
 from accounts.views import (
     process_journal_and_generate_report,
-    generate_weekly_report,
     generate_monthly_report
 )
 
 
 class Command(BaseCommand):
-    help = "Catch up missed daily, weekly, and monthly reports"
+    help = "Catch up missed daily and monthly reports"
 
     def handle(self, *args, **kwargs):
 
@@ -48,7 +47,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"➡️ Checking {current_date}")
 
                 # ==================================================
-                # 🟢 DAILY REPORT (existing logic)
+                # 🟢 DAILY REPORT
                 # ==================================================
                 exists = Report.objects.filter(
                     user=user,
@@ -97,166 +96,13 @@ class Command(BaseCommand):
                     self.stdout.write("⏭️ Daily already exists")
 
                 # ==================================================
-                # 🟡 WEEKLY REPORT (NEW)
-                # ==================================================
-                # =========================================
-                # 🟡 WEEKLY REPORT (ALIGNED WITH CATCHUP)
-                # =========================================
-                next_day = today + timedelta(days=1)
-                is_month_end = next_day.month != today.month
-
-                if today.weekday() == 0 or is_month_end:
-
-                    # Decide week source
-                    if today.weekday() == 0:
-                        # Monday → generate LAST week
-                        week_start = today - timedelta(days=7)
-                    else:
-                        # Month-end → generate CURRENT week
-                        week_start = today - timedelta(days=today.weekday())
-
-                    week_id = week_start.strftime("%Y-W%W")
-                    month_id = week_start.strftime("%Y-%m")
-
-                    weekly_exists = Report.objects.filter(
-                        user=user,
-                        report_type="weekly",
-                        reference_date=week_start
-                    ).exists()
-
-                    if not weekly_exists:
-
-                        weekly_json_path = os.path.join(
-                            "media/reports",
-                            str(user_id),
-                            month_id,
-                            "weekly",
-                            f"{week_id}.json"
-                        )
-
-                        if os.path.exists(weekly_json_path):
-                            try:
-                                self.stdout.write(f"📊 Generating weekly → {week_id}")
-
-                                with open(weekly_json_path, "r") as f:
-                                    data = json.load(f)
-
-                                entries = data.get("entries", [])
-
-                                existing_dates = set(e["date"] for e in entries)
-
-                                week_dates = [
-                                    (week_start + timedelta(days=i)).strftime("%Y-%m-%d")
-                                    for i in range(7)
-                                ]
-
-                                missing_dates = [
-                                    d for d in week_dates if d not in existing_dates
-                                ]
-
-                                # ✅ FIXED FUNCTION CALL
-                                weekly_text = generate_weekly_report(
-                                    entries,
-                                    user.goalsheet_file.path if user.goalsheet_file else "",
-                                    user.personal_info or {},
-                                    missing_dates=missing_dates
-                                )
-
-                                # =========================================
-                                # 📁 SAVE WEEKLY REPORT
-                                # =========================================
-                                weekly_dir = os.path.join(
-                                    "media/reports",
-                                    str(user_id),
-                                    month_id,
-                                    "weekly"
-                                )
-                                os.makedirs(weekly_dir, exist_ok=True)
-
-                                weekly_file_path = os.path.join(
-                                    weekly_dir,
-                                    f"{week_id}.txt"
-                                )
-
-                                with open(weekly_file_path, "w", encoding="utf-8") as f:
-                                    f.write(weekly_text)
-
-                                Report.objects.create(
-                                    user=user,
-                                    report_type="weekly",
-                                    reference_date=week_start,
-                                    file_path=weekly_file_path,
-                                    status="final"
-                                )
-
-                                self.stdout.write("✅ Weekly report generated")
-
-                                # =========================================
-                                # 🧠 WEEKLY SUMMARY (same as catchup)
-                                # =========================================
-                                from collections import Counter
-
-                                emotions = []
-                                energy_levels = []
-                                topics = []
-
-                                for entry in entries:
-                                    analysis = entry.get("analysis", {})
-                                    emotions.append(analysis.get("emotion"))
-                                    energy_levels.append(analysis.get("energy_level"))
-                                    topics.extend(analysis.get("topics", []))
-
-                                def most_common(lst):
-                                    return Counter([x for x in lst if x]).most_common(1)[0][0] if lst else "unknown"
-
-                                summary_data = {
-                                    "week": week_id,
-                                    "entry_count": len(entries),
-                                    "dominant_emotion": most_common(emotions),
-                                    "dominant_energy": most_common(energy_levels),
-                                    "top_topics": list(set(topics))[:5]
-                                }
-
-                                # =========================================
-                                # 📁 SAVE SUMMARY
-                                # =========================================
-                                monthly_dir = os.path.join(
-                                    "media/reports",
-                                    str(user_id),
-                                    month_id,
-                                    "monthly"
-                                )
-                                os.makedirs(monthly_dir, exist_ok=True)
-
-                                summary_path = os.path.join(
-                                    monthly_dir,
-                                    f"{week_id}_summary.json"
-                                )
-
-                                with open(summary_path, "w", encoding="utf-8") as f:
-                                    json.dump(summary_data, f, indent=2)
-
-                                self.stdout.write("✅ Weekly summary generated")
-
-                            except Exception as e:
-                                self.stdout.write(f"❌ Weekly error: {e}")
-
-                        else:
-                            self.stdout.write("⚠️ Weekly JSON missing → skipping")
-
-                    else:
-                        self.stdout.write("⏭️ Weekly already exists")
-
-                # ==================================================
-                # 🔴 MONTHLY REPORT (NEW)
-                # ==================================================
-                # ==================================================
-                # 🔴 MONTHLY REPORT (catchup + summary-driven)
+                # 🔴 MONTHLY REPORT (FROM DAILY JSON + YEAR LAYER)
                 # ==================================================
                 next_day = current_date + timedelta(days=1)
 
                 if next_day.month != current_date.month:
 
+                    year = current_date.strftime("%Y")          # 🆕 YEAR
                     month_id = current_date.strftime("%Y-%m")
                     month_start = current_date.replace(day=1)
 
@@ -272,59 +118,77 @@ class Command(BaseCommand):
 
                         try:
                             # =========================================
-                            # 📁 LOAD WEEKLY SUMMARIES FROM MONTH FOLDER
+                            # 📁 LOAD DAILY JSON (WITH YEAR)
+                            # =========================================
+                            daily_json_dir = os.path.join(
+                                "media/reports",
+                                str(user_id),
+                                year,
+                                month_id,
+                                "daily",
+                                "json"
+                            )
+
+                            if not os.path.exists(daily_json_dir):
+                                self.stdout.write("⚠️ No daily JSON folder → skipping monthly")
+                                current_date += timedelta(days=1)
+                                continue
+
+                            daily_entries = []
+
+                            for file in sorted(os.listdir(daily_json_dir)):
+                                if file.endswith(".json"):
+                                    with open(os.path.join(daily_json_dir, file), "r") as f:
+                                        daily_entries.append(json.load(f))
+
+                            entry_count = len(daily_entries)
+                            low_data = entry_count < 10
+                            if not daily_entries:
+                                self.stdout.write("⚠️ No daily entries → skipping monthly")
+                                current_date += timedelta(days=1)
+                                continue
+
+                            self.stdout.write(f"📊 Found {len(daily_entries)} daily entries")
+
+                            # =========================================
+                            # 🧠 GENERATE MONTHLY REPORT
+                            # =========================================
+                            monthly_text = generate_monthly_report(
+                                daily_entries,
+                                user.goalsheet_file.path if user.goalsheet_file else "",
+                                user.personal_info or {},
+                                [],
+                                entry_count=entry_count   # 🔥 THIS IS THE KEY
+                            )
+                            # =========================================
+                            # 💾 SAVE REPORT (WITH YEAR)
                             # =========================================
                             monthly_dir = os.path.join(
                                 "media/reports",
                                 str(user_id),
+                                year,
                                 month_id,
                                 "monthly"
                             )
+                            os.makedirs(monthly_dir, exist_ok=True)
 
-                            if not os.path.exists(monthly_dir):
-                                self.stdout.write("⚠️ No monthly summaries folder → skipping")
-                            else:
+                            monthly_file_path = os.path.join(
+                                monthly_dir,
+                                f"{month_id}.txt"
+                            )
 
-                                weekly_summaries = []
+                            with open(monthly_file_path, "w", encoding="utf-8") as f:
+                                f.write(monthly_text)
 
-                                for file in os.listdir(monthly_dir):
-                                    if file.endswith("_summary.json"):
-                                        with open(os.path.join(monthly_dir, file), "r") as f:
-                                            weekly_summaries.append(json.load(f))
+                            Report.objects.create(
+                                user=user,
+                                report_type="monthly",
+                                reference_date=month_start,
+                                file_path=monthly_file_path,
+                                status="final"
+                            )
 
-                                if not weekly_summaries:
-                                    self.stdout.write("⚠️ No summaries found → skipping monthly")
-                                else:
-
-                                    self.stdout.write(f"📊 Found {len(weekly_summaries)} weekly summaries")
-
-                                    monthly_text = generate_monthly_report(
-                                        weekly_summaries,
-                                        user.goalsheet_file.path if user.goalsheet_file else "",
-                                        user.personal_info or {},
-                                        []
-                                    )
-
-                                    # =========================================
-                                    # 💾 SAVE REPORT (MONTH FOLDER)
-                                    # =========================================
-                                    monthly_file_path = os.path.join(
-                                        monthly_dir,
-                                        f"{month_id}.txt"
-                                    )
-
-                                    with open(monthly_file_path, "w", encoding="utf-8") as f:
-                                        f.write(monthly_text)
-
-                                    Report.objects.create(
-                                        user=user,
-                                        report_type="monthly",
-                                        reference_date=month_start,
-                                        file_path=monthly_file_path,
-                                        status="final"
-                                    )
-
-                                    self.stdout.write("✅ Monthly generated (from summaries)")
+                            self.stdout.write("✅ Monthly generated (from daily JSON)")
 
                         except Exception as e:
                             self.stdout.write(f"❌ Monthly error: {e}")

@@ -103,7 +103,15 @@ document.addEventListener("DOMContentLoaded", () => {
             editor.style.display = "block";
             previewContainer.style.display = "none";
             saveBtn.style.display = "inline-block";
-            goalText.value = "";
+            goalText.value = `I want to build a life shaped by clarity, discipline, and quiet confidence.
+
+            I see myself becoming someone who moves with intention — not rushed, not distracted — but focused on what truly matters.
+
+            I value depth over noise, consistency over intensity, and growth over comfort.
+
+            Each day, I want to act in alignment with who I am becoming.
+            `;
+
         } else {
             // "View Goalsheet"
             noGoalMsg.style.display = "none";
@@ -253,13 +261,23 @@ document.addEventListener("DOMContentLoaded", () => {
         // Enable buttons only when user makes changes
         goalText.addEventListener("input", () => {
             const currentText = goalText.value.trim();
-            const hasChanges = currentText !== originalText;
 
-            [saveBtn, saveRawBtn].forEach(btn => {
-                btn.disabled = !hasChanges;
-                btn.style.opacity = hasChanges ? "1" : "0.6";
-                btn.style.cursor = hasChanges ? "pointer" : "not-allowed";
-            });
+            // 🔥 Character-level difference check
+            const diffLength = Math.abs(currentText.length - originalText.length);
+
+            const hasEnoughChange = diffLength >= 5;
+
+            // Save (AI) → requires meaningful change
+            saveBtn.disabled = !hasEnoughChange;
+            saveBtn.style.opacity = hasEnoughChange ? "1" : "0.6";
+            saveBtn.style.cursor = hasEnoughChange ? "pointer" : "not-allowed";
+
+            // Save without AI → any change is fine
+            const hasAnyChange = currentText !== originalText;
+
+            saveRawBtn.disabled = !hasAnyChange;
+            saveRawBtn.style.opacity = hasAnyChange ? "1" : "0.6";
+            saveRawBtn.style.cursor = hasAnyChange ? "pointer" : "not-allowed";
         });
     });
 

@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const container = document.getElementById("library-container");
 
     // 💬 Helper to show messages
-    const showMessage = (msg, color = "#aaa") => {
+    const showMessage = (msg, color = "#9fb3a8") => {
         container.innerHTML = `
             <div class="placeholder" style="color: ${color};">
                 <p>${msg}</p>
@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Load library (optionally force refresh)
     async function loadLibrary(forceRefresh = false) {
-        showMessage("📚 Generating your personalized library... Please wait.");
+        showMessage("Gathering your books...");
 
         try {
             const endpoint = forceRefresh ? "/api/refresh-library/" : "/api/generate-library/";
@@ -25,11 +25,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (data.error && data.error.toLowerCase().includes("goalsheet")) {
                     container.innerHTML = `
                         <div class="placeholder">
-                            <p style="color:#6a9efc;">
-                                📌 Please create a goalsheet first to browse a library based on your interests.
+                            <p style="color:#8BC7A5;">
+                                📌 Create your goalsheet to unlock a library shaped by your path.
                             </p>
                             <a href="/goalsheet/" class="goalsheet-link">
-                                Click here to create your Goalsheet →
+                                Begin your Goalsheet →
                             </a>
                         </div>
                     `;
@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             // 🕮 Handle empty state
             if (!data.books || data.books.length === 0) {
-                showMessage("📖 No books present in your library yet. Update your goalsheet to generate personalized recommendations.");
+                showMessage("Your shelves are empty. Refine your goals to discover meaningful reads.");
                 return;
             }
 
@@ -68,19 +68,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const info = document.createElement("p");
             info.textContent = data.from_cache
-                ? "✅ Loaded from your saved library."
-                : "✨ New recommendations generated.";
-            info.style.color = data.from_cache ? "#00bfa5" : "#6a9efc";
+                ? "Retrieved from your personal collection."
+                : "New insights have been added to your library.";
+            info.style.color = data.from_cache ? "#8BC7A5" : "#6FAF8F";
             footer.appendChild(info);
 
             const refreshBtn = document.createElement("button");
             refreshBtn.className = "refresh-btn";
-            refreshBtn.textContent = "🔁 Refresh Library";
+            refreshBtn.textContent = "Refresh Library";
             refreshBtn.addEventListener("click", async () => {
-                refreshBtn.textContent = "⏳ Refreshing...";
+                refreshBtn.textContent = "Refreshing...";
                 refreshBtn.disabled = true;
                 await loadLibrary(true);
-                refreshBtn.textContent = "🔁 Refresh Library";
+                refreshBtn.textContent = "Refresh Library";
                 refreshBtn.disabled = false;
             });
 
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         } catch (error) {
             console.error("Library error:", error);
-            showMessage("⚠️ Error loading your library. Please try again later.", "red");
+            showMessage("⚠️ Something went wrong while loading your library.", "#C97A7A");
         }
     }
 
@@ -109,7 +109,6 @@ async function openPreviewBox(title) {
     const box = document.createElement("div");
     box.className = "modal-box";
 
-    // 🔥 Scrollable content wrapper
     const contentWrapper = document.createElement("div");
     contentWrapper.className = "modal-content-scroll";
 
@@ -119,10 +118,9 @@ async function openPreviewBox(title) {
 
     const desc = document.createElement("div");
     desc.className = "takeaways";
-    desc.innerHTML = "<p>⏳ Fetching takeaways...</p>";
+    desc.innerHTML = "<p>⏳ Gathering insights from this book...</p>";
     contentWrapper.appendChild(desc);
 
-    // ✅ Close button (sticky)
     const closeBtn = document.createElement("button");
     closeBtn.textContent = "Close";
     closeBtn.className = "modal-close";
@@ -133,14 +131,12 @@ async function openPreviewBox(title) {
     modal.appendChild(box);
     document.body.appendChild(modal);
 
-    // ✅ Close when clicking outside box
     modal.addEventListener("click", (e) => {
         if (e.target === modal) {
             modal.remove();
         }
     });
 
-    // ⚙️ Fetch takeaways
     try {
         const res = await fetch("/api/book-takeaways/", {
             method: "POST",
@@ -159,14 +155,13 @@ async function openPreviewBox(title) {
                 <ol>
                     ${data.takeaways.map(point => `<li>${point}</li>`).join("")}
                 </ol>
-                
             `;
         } else {
-            desc.innerHTML = "<p>No takeaways available for this book yet.</p>";
+            desc.innerHTML = "<p>No insights available for this book yet.</p>";
         }
     } catch (err) {
         console.error(err);
-        desc.innerHTML = "<p style='color:red;'>⚠️ Error fetching takeaways.</p>";
+        desc.innerHTML = "<p style='color:#C97A7A;'>⚠️ Unable to retrieve insights.</p>";
     }
 }
 

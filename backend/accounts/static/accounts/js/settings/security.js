@@ -11,6 +11,8 @@ function loadCssFile(url) {
 export function initSecurityModule() {
   const changePasswordBtn = document.getElementById('trigger-password-change');
   changePasswordBtn.addEventListener('click', showVerificationDialog);
+
+  initDeleteVerification(); // 🔥 ADD THIS
 }
 
 
@@ -149,7 +151,7 @@ function createOTPVerificationUI(email) {
   }
 }
 
-async function sendOtpBackend(email) {
+async function sendOtpBackend(email, purpose = "change_password") {
   try {
     await fetch("/api/send-otp/", {
       method: "POST",
@@ -158,7 +160,7 @@ async function sendOtpBackend(email) {
       },
       body: JSON.stringify({
         email: email,
-        purpose: "change_password"
+        purpose: purpose
       })
     });
 
@@ -170,7 +172,8 @@ async function sendOtpBackend(email) {
   }
 }
 
-async function verifyOtpBackend(email, otp) {
+
+async function verifyOtpBackend(email, otp, purpose = "change_password") {
   try {
     const res = await fetch("/api/verify-otp/", {
       method: "POST",
@@ -180,7 +183,7 @@ async function verifyOtpBackend(email, otp) {
       body: JSON.stringify({
         email: email,
         otp: otp,
-        purpose: "change_password"
+        purpose: purpose
       })
     });
 
@@ -397,6 +400,252 @@ function showToast(message, type = "info") {
   toast.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
   document.body.appendChild(toast);
   setTimeout(() => { toast.remove(); }, 3000);
+}
+
+
+function initDeleteVerification() {
+  const deleteBtn = document.getElementById("delete-account-btn");
+
+  if (!deleteBtn) return;
+
+  deleteBtn.addEventListener("click", async () => {
+    const email = await fetchUserEmail();
+    showDeleteOTPDialog(email);
+  });
+}
+
+
+function showDeleteOTPDialog(email) {
+  let dialog = document.getElementById("verification-dialog");
+
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "verification-dialog";
+    document.body.appendChild(dialog);
+  }
+
+  dialog.style.display = "flex";
+
+  dialog.innerHTML = `
+    <div class="dialog-card">
+      <h3>Confirm Account Deletion</h3>
+      <p class="dialog-email">${email}</p>
+
+      <input id="otp-input" placeholder="Enter OTP" maxlength="6" />
+
+      <div class="dialog-messages">
+        <p id="otp-error"></p>
+        <p id="otp-success"></p>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="send-otp-btn">Send OTP</button>
+        <button id="resend-otp-btn" style="display:none;">Resend OTP</button>
+        <button id="verify-otp-btn" class="primary-btn">Verify</button>
+        <button id="cancel-delete-btn" class="danger-btn">Cancel</button>
+      </div>
+    </div>
+  `;
+
+  const sendBtn = document.getElementById("send-otp-btn");
+  const errorEl = document.getElementById("otp-error");
+  const successEl = document.getElementById("otp-success");
+  const resendBtn = document.getElementById("resend-otp-btn");
+
+  sendBtn.onclick = async () => {
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Sending...";
+
+    const ok = await sendOtpBackend(email, "delete_account");
+
+    if (ok === true) {
+      successEl.textContent = "📩 OTP sent to your email";
+      successEl.style.display = "block";
+      errorEl.style.display = "none";
+
+      startDeleteTimer(); // 👈 use separate timer
+
+      sendBtn.textContent = "Sent";
+    } else if (ok === "rate_limited") {
+      errorEl.textContent = "⏳ Too many requests. Please wait.";
+      errorEl.style.display = "block";
+
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send OTP";
+    }
+  };
+
+
+  resendBtn.onclick = async () => {
+    resendBtn.disabled = true;
+    resendBtn.textContent = "Sending...";
+
+    const ok = await sendOtpBackend(email, "delete_account");
+
+    if (ok === true) {
+      successEl.textContent = "📩 OTP resent";
+      successEl.style.display = "block";
+      errorEl.style.display = "none";
+
+      startDeleteTimer();
+
+      resendBtn.textContent = "Resent";
+    } else {
+      errorEl.textContent = "❌ Failed to resend OTP";
+      errorEl.style.display = "block";
+
+      resendBtn.disabled = false;
+      resendBtn.textContent = "Resend OTP";
+    }
+  };
+
+
+
+  function startDeleteTimer() {
+    const timer = document.getElementById("verification-timer");
+    const resendBtn = document.getElementById("resend-otp-btn");
+    const sendBtn = document.getElementById("send-otp-btn");
+
+    let timeLeft = 60;
+
+    if (timer) timer.textContent = `⏳ ${timeLeft}s remaining`;
+
+    resendBtn.style.display = "none";
+
+    clearInterval(countdown);
+
+    countdown = setInterval(() => {
+      timeLeft--;
+
+      if (timer) timer.textContent = `⏳ ${timeLeft}s remaining`;
+
+      if (timeLeft <= 0) {
+        clearInterval(countdown);
+
+        if (timer) timer.textContent = "⌛ You can request a new OTP";
+
+        resendBtn.style.display = "inline-block";
+
+        // reset send button too
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send OTP";
+      }
+    }, 1000);
+  }
+
+  document.getElementById("verify-otp-btn").onclick = async () => {
+    const code = document.getElementById("otp-input").value;
+
+    const result = await verifyOtpBackend(email, code, "delete_account");
+
+    if (result.valid) {
+      document.getElementById("otp-success").textContent = "✅ Verified";
+
+      setTimeout(() => {
+        showFinalDeleteConfirmation();
+      }, 500);
+    } else {
+      document.getElementById("otp-error").textContent =
+        "❌ Invalid or expired OTP";
+    }
+  };
+
+  function showFinalDeleteConfirmation() {
+    let dialog = document.getElementById("verification-dialog");
+
+    dialog.innerHTML = `
+      <div class="dialog-card">
+        <h3>⚠️ Final Confirmation</h3>
+
+        <p style="margin-bottom: 10px;">
+          This will permanently delete your account.
+        </p>
+
+        <p style="font-size: 13px; opacity: 0.8; margin-bottom: 15px;">
+          You will receive a PDF containing all your journals,
+          reports, and account data before deletion.
+        </p>
+
+        <p style="font-size: 13px; margin-bottom: 5px;">
+          Type <b>DELETE</b> to confirm:
+        </p>
+
+        <input 
+          id="delete-confirm-input" 
+          placeholder="Type DELETE" 
+          style="margin-bottom: 10px;"
+        />
+
+        <div class="dialog-actions">
+          <button id="confirm-final-delete" class="primary-btn" disabled>
+            Delete My Account
+          </button>
+          <button id="cancel-final-delete" class="danger-btn">Cancel</button>
+        </div>
+      </div>
+    `;
+
+    const input = document.getElementById("delete-confirm-input");
+    const confirmBtn = document.getElementById("confirm-final-delete");
+
+    // 🔥 Enable button only when user types DELETE
+    input.addEventListener("input", () => {
+      if (input.value.trim() === "DELETE") {
+        confirmBtn.disabled = false;
+        confirmBtn.style.opacity = "1";
+      } else {
+        confirmBtn.disabled = true;
+        confirmBtn.style.opacity = "0.5";
+      }
+    });
+
+    // 🔥 Final delete
+    confirmBtn.onclick = () => {
+      dialog.style.display = "none";
+      triggerDeleteAccount();
+    };
+
+    // ❌ Cancel
+    document.getElementById("cancel-final-delete").onclick = () => {
+      dialog.style.display = "none";
+    };
+  }
+
+
+}
+
+
+async function triggerDeleteAccount() {
+  const confirmBtn = document.getElementById("confirm-delete");
+
+  try {
+    const res = await fetch("/api/delete-account/", {
+    method: "POST",
+    credentials: "include", // 🔥 ADD THIS
+    headers: {
+      "X-CSRFToken": getCSRFToken()
+    }
+  });
+
+    if (!res.ok) throw new Error("Delete failed");
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "your_data.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => {
+      window.location.href = "/";
+    }, 1500);
+
+  } catch (err) {
+    console.error("Delete failed:", err);
+  }
 }
 
 

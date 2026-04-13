@@ -5,7 +5,9 @@
     <meta charset="UTF-8">
     <title>Dashboard</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
     <link rel="stylesheet" type="text/css" href="{% static 'accounts/css/dashboard.css' %}?v={% now 'U' %}">
+    <link rel="stylesheet" href="{% static 'accounts/js/dashboard/widgets.css' %}?v={% now 'U' %}">
 </head>
 <body>
 
@@ -50,16 +52,28 @@
         </header>
 
         <!-- Mid-section -->
+        <!-- Mid-section -->
         <div id="mid">
+
+            <!-- LEFT WIDGET -->
+            <div id="left-widget" class="dashboard-widget"></div>
+
+            <!-- CENTER PROFILE -->
             <div id="profile-container" style="text-align: center;">
                 <div id="user-profile-pic-wrapper">
                     <div id="user-profile-pic">
                         <img id="avatar-image" src="{{ profile_picture|default:'https://api.dicebear.com/6.x/pixel-art/png?seed='|add:username }}" alt="User Avatar">
                     </div>
                 </div>
-                <div id="username-below-pic" style="margin-bottom: 10px; font-size: 18px; font-weight: bold;">{{ full_name }}</div>
+                <div id="username-below-pic" style="margin-bottom: 10px; font-size: 18px; font-weight: bold;">
+                    {{ full_name }}
+                </div>
                 <button id="start-journaling-btn">Start Journaling</button>
             </div>
+
+            <!-- RIGHT WIDGET -->
+            <div id="right-widget" class="dashboard-widget"></div>
+
         </div>
 
         
@@ -74,6 +88,7 @@
     </div>
 </div>
 <div id="overlay"></div>
+<script src="{% static 'accounts/js/dashboard/widgets.js' %}?v={% now 'U' %}"></script>
 <script src="{% static 'accounts/js/dashboard.js' %}?v={% now 'U' %}"></script>
 </body>
 </html>

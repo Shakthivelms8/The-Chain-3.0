@@ -1,0 +1,458 @@
+/* ============================= */
+/* DASHBOARD GRID (COMPACT FIX) */
+/* ============================= */
+
+#mid {
+    display: grid !important;
+
+    grid-template-columns: 260px auto 260px;
+    grid-template-rows: auto auto;
+
+    column-gap: 120px;   /* slightly reduced */
+    row-gap: 40px;       /* 🔥 reduced from 70 */
+
+    justify-content: center;
+    align-items: start;  /* 🔥 prevents vertical stretch */
+
+    padding: 30px 0 10px 0 !important;  /* 🔥 BIG FIX */
+    position: relative;
+}
+
+
+/* ============================= */
+/* GRID PLACEMENT */
+/* ============================= */
+
+#left-widget {
+    grid-column: 1;
+}
+
+#right-widget {
+    grid-column: 3;
+}
+
+#profile-container {
+    grid-column: 2;
+    grid-row: 1;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 10px;   /* tighter */
+
+    transform: none;   /* 🔥 REMOVE vertical shift */
+}
+
+
+/* 🔥 Button spacing (controlled, not excessive) */
+/* ============================= */
+/* DESKTOP BUTTON POSITION */
+/* ============================= */
+
+
+
+/* Place it visually under profile */
+
+
+#start-journaling-btn {
+    position: absolute;
+    top: 65%;   /* adjust if needed */
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    margin: 20px auto 0 auto;  /* center horizontally */
+}
+
+/* ============================= */
+/* WIDGET COLUMN */
+/* ============================= */
+
+.dashboard-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;     /* 🔥 reduced */
+    width: 260px;
+}
+
+
+/* ============================= */
+/* ETCHED STYLE */
+/* ============================= */
+
+.widget-box {
+    padding: 18px 16px;   /* slightly tighter */
+    border-radius: 14px;
+
+    background: rgba(20, 30, 28, 0.35);
+
+    box-shadow:
+        inset 0 0 12px rgba(120, 255, 180, 0.05),
+        inset 0 0 2px rgba(120, 255, 180, 0.08);
+
+    border: 1px solid rgba(120, 255, 180, 0.06);
+
+    transition: all 0.3s ease;
+
+    min-height: 100px;  /* 🔥 reduced */
+}
+
+.widget-box:hover {
+    transform: translateY(-2px) scale(1.02);
+}
+
+
+/* ============================= */
+/* TEXT */
+/* ============================= */
+
+.widget-box h3 {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.widget-number {
+    font-size: 2rem;   /* slightly reduced */
+    margin-bottom: 4px;
+
+    animation: dataPulse 3.5s ease-in-out infinite;
+}
+
+.widget-subtext {
+    font-size: 0.8rem;
+}
+
+
+/* ============================= */
+/* TABS */
+/* ============================= */
+
+/* ============================= */
+/* WIDGET TABS (STRONG OVERRIDE) */
+/* ============================= */
+
+.widget-tabs button {
+    all: unset;   /* 🔥 reset ALL inherited styles */
+
+    display: inline-block;
+
+    background: transparent;
+    border: 1px solid rgba(120, 255, 180, 0.15);
+    color: #9bbfa6;
+
+    font-size: 0.75rem;
+    padding: 5px 10px;
+
+    border-radius: 6px;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+/* Hover */
+.widget-tabs button:hover {
+    border-color: rgba(120, 255, 180, 0.35);
+    color: #d6ffe8;
+
+    transform: none;   /* 🔥 kill global scale */
+    opacity: 1;
+}
+
+/* Active */
+.widget-tabs button.active {
+    background: rgba(120, 255, 180, 0.12);
+    border-color: rgba(120, 255, 180, 0.4);
+    color: #e6fff2;
+
+    box-shadow: 0 0 8px rgba(120, 255, 180, 0.25);
+}
+
+#lower-mid {
+    margin-top: -20px;   /* 🔥 pulls it upward */
+}
+
+.widget-box {
+    position: relative;
+    overflow: hidden;
+}
+
+.widget-box > * {
+    position: relative;
+    z-index: 2;
+}
+/* ============================= */
+/* 🌿 CONSISTENCY */
+/* ============================= */
+
+.consistency-box {
+    position: relative;
+    overflow: hidden;
+}
+
+/* grid background */
+.consistency-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background:
+        linear-gradient(rgba(120,255,180,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120,255,180,0.04) 1px, transparent 1px);
+
+    background-size: 24px 24px;
+    opacity: 0.15;
+}
+
+/* breathing data line */
+.consistency-box::after {
+    content: "";
+    position: absolute;
+
+    left: 10%;
+    bottom: 28%;
+
+    height: 2px;
+    width: calc(var(--consistency) * 0.7%);
+
+    background: rgba(120,255,180,0.6);
+    box-shadow: 0 0 6px rgba(120,255,180,0.3);
+
+    animation: breatheLine 5s ease-in-out infinite;
+}
+
+
+/* ============================= */
+/* 🔥 STREAK (warm breathing glow) */
+/* ============================= */
+
+.streak-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(
+        circle at 50% 90%,
+        rgba(255,120,50,0.35),
+        transparent 65%
+    );
+
+    opacity: 0.2;
+
+    animation: breatheGlow 4s ease-in-out infinite;
+}
+
+
+/* ============================= */
+/* 📊 REPORTS (ambient bars) */
+/* ============================= */
+
+.reports-box::before {
+    content: "";
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    right: 15px;
+    height: 40%;
+
+    background:
+        repeating-linear-gradient(
+            to right,
+            rgba(120,255,180,0.12) 0px,
+            rgba(120,255,180,0.12) 6px,
+            transparent 6px,
+            transparent 14px
+        );
+
+    opacity: 0.08;
+
+    animation: breatheFade 6s ease-in-out infinite;
+}
+
+
+/* ============================= */
+/* ❓ MISSED (floating calm) */
+/* ============================= */
+
+.missed-box::before {
+    content: "?";
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 4rem;
+    color: rgba(255,255,255,0.04);
+
+    animation: breatheFloat 6s ease-in-out infinite;
+}
+
+
+/* ============================= */
+/* 🌿 KEYFRAMES (breathing system) */
+/* ============================= */
+
+/* consistency line */
+@keyframes breatheLine {
+    0%, 100% {
+        opacity: 0.7;
+        transform: scaleX(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scaleX(1.02);
+    }
+}
+
+/* streak glow */
+@keyframes breatheGlow {
+    0%, 100% {
+        opacity: 0.18;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.3;
+        transform: scale(1.08);
+    }
+}
+
+/* reports ambient fade */
+@keyframes breatheFade {
+    0%, 100% {
+        opacity: 0.06;
+    }
+    50% {
+        opacity: 0.12;
+    }
+}
+
+/* missed float */
+@keyframes breatheFloat {
+    0%, 100% {
+        transform: translateY(0);
+        opacity: 0.04;
+    }
+    50% {
+        transform: translateY(-6px);
+        opacity: 0.08;
+    }
+}
+
+/* text breathing */
+@keyframes dataPulse {
+    0%,100% {
+        text-shadow: 0 0 4px rgba(120,255,180,0.08);
+    }
+    50% {
+        text-shadow: 0 0 10px rgba(120,255,180,0.2);
+    }
+}
+
+
+/* ============================= */
+/* MOBILE RESPONSIVE (WIDGETS) */
+/* ============================= */
+
+@media (max-width: 768px) {
+
+    /* STACK LAYOUT */
+    #mid {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+
+        gap: 24px; /* slightly tighter */
+        padding: 20px 12px !important;
+    }
+
+    /* RESET GRID PLACEMENT */
+    #left-widget,
+    #right-widget,
+    #profile-container {
+        grid-column: unset !important;
+        grid-row: unset !important;
+        width: 100%;
+        max-width: 320px;
+    }
+
+    /* PROFILE (TOP) */
+    #profile-container {
+        order: 1;
+        gap: 8px;
+    }
+
+    /* WIDGETS STACK */
+    #left-widget {
+        order: 2;
+    }
+
+    #right-widget {
+        order: 3;
+    }
+
+    /* 🔥 MOVE BUTTON BELOW EVERYTHING */
+    #start-journaling-btn {
+        order: 4;
+
+        width: 100%;
+        max-width: 220px;
+
+        font-size: 0.9rem;
+        padding: 10px 12px;
+
+        text-align: center;
+        margin-top: 6px;
+
+        white-space: normal;
+        position: static;   /* 🔥 reset absolute */
+        transform: none;
+
+        order: 4;
+        margin: 10px auto 0 auto;
+    }
+
+    /* WIDGET COLUMN */
+    .dashboard-widget {
+        width: 100%;
+        max-width: 320px;
+        gap: 18px;
+    }
+
+    /* WIDGET BOX */
+    .widget-box {
+        padding: 14px 12px;
+        min-height: auto;
+    }
+
+    /* TEXT SCALE */
+    .widget-number {
+        font-size: 1.7rem;
+    }
+
+    .widget-box h3 {
+        font-size: 0.85rem;
+    }
+
+    .widget-subtext {
+        font-size: 0.72rem;
+    }
+
+    /* FIX TABS */
+    .widget-tabs {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .widget-tabs button {
+        font-size: 0.7rem;
+        padding: 4px 8px;
+    }
+
+    /* LOWER MID (closer to button) */
+    #lower-mid {
+        margin-top: 0;
+        padding: 12px;
+    }
+}

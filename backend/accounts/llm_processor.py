@@ -414,70 +414,6 @@ def generate_daily_report(journal_text: str, analysis_json: dict):
         response_text += part.get("message", {}).get("content", "")
 
     return response_text.strip()
-# -----------------------------------
-#WEEKLY REPORT
-# -----------------------------------
-
-def generate_weekly_report(week_entries, goalsheet, personal_info, missing_dates=None):
-
-    system_prompt = """
-
-    You are a supportive life reflection AI.
-
-    Your goal is to help the user improve consistency and self-awareness.
-
-    Rules:
-    - Never be judgmental
-    - Encourage small, sustainable habits
-    - Acknowledge missing days gently
-    - Focus on growth, not perfection
-
-    Generate a structured weekly reflection.
-
-    """
-
-    client = Client(
-        host="https://ollama.com",
-        headers={'Authorization': f'Bearer {OLLAMA_API_KEY}'}
-    )
-
-    messages = [
-        {"role": "system", "content": system_prompt.strip()},
-        {
-            "role": "user",
-            "content": f"""
-
-    Weekly Entries:
-    {json.dumps(week_entries, indent=2)}
-
-    Missing Days (explicitly provided by system):
-    {missing_dates if missing_dates else "No missing days"}
-
-    Instructions:
-    - You MUST use the "Missing Days" list above
-    - Do NOT infer missing days from entries alone
-    - Explicitly mention missing days
-    - Encourage consistency gently
-    - If no entries exist, generate a motivational reflection
-    """
-
-    }
-    ]
-
-    response_text = ""
-    for part in client.chat("gpt-oss:20b-cloud", messages=messages, stream=True):
-        response_text += part.get("message", {}).get("content", "")
-
-    return response_text.strip()
-# -----------------------------------
-#FILE STORAGE HELPERS (IMPORTANT)
-# -----------------------------------
-
-# -----------------------------------
-# FILE STORAGE HELPERS (IMPORTANT)
-# -----------------------------------
-
-BASE_REPORT_PATH = "media/reports"
 
 
 def save_daily_report(user_id, date_str, report_text):
@@ -492,162 +428,108 @@ def save_daily_report(user_id, date_str, report_text):
     return file_path
 
 
-def update_weekly_json(user_id, entry_data, weekly_json_dir):
-    import os
+def generate_monthly_report(daily_entries, goals, user_info, history=None, entry_count=0):
+
     import json
-    from datetime import datetime, timedelta
-    from django.utils import timezone
+    from ollama import Client
 
     # =========================================
-    # 🔥 USE PASSED DIRECTORY (NOT ROOT)
+    # 🧠 LOW DATA CONTEXT
     # =========================================
-    os.makedirs(weekly_json_dir, exist_ok=True)
+    if entry_count < 10:
+        data_notice = f"""
+IMPORTANT CONTEXT:
+The user has only {entry_count} journal entries this month.
 
-    # =========================================
-    # 🧠 CORRECT WEEK CALCULATION
-    # =========================================
-    entry_date = datetime.strptime(entry_data["date"], "%Y-%m-%d").date()
-    week_start = entry_date - timedelta(days=entry_date.weekday())
+This is a limited dataset and may not fully represent consistent behavioral patterns.
 
-    week_id = week_start.strftime("%Y-W%W")
-
-    # =========================================
-    # 📁 FILE PATH (MONTH/weekly)
-    # =========================================
-    file_path = os.path.join(weekly_json_dir, f"{week_id}.json")
-
-    # =========================================
-    # 📥 LOAD OR INIT
-    # =========================================
-    if os.path.exists(file_path):
-        with open(file_path, "r") as f:
-            week_data = json.load(f)
+Guidelines:
+- Clearly acknowledge that insights are based on limited data
+- Avoid strong or definitive conclusions
+- Keep observations light, tentative, and supportive
+- Encourage consistency for deeper insights in future
+"""
     else:
-        week_data = {"entries": []}
+        data_notice = ""
 
     # =========================================
-    # 🔄 UPSERT ENTRY
+    # 🧠 SYSTEM PROMPT
     # =========================================
-    updated = False
-    for i, entry in enumerate(week_data["entries"]):
-        if entry["date"] == entry_data["date"]:
-            week_data["entries"][i] = entry_data
-            updated = True
-            break
-
-    if not updated:
-        week_data["entries"].append(entry_data)
-
-    # =========================================
-    # 💾 SAVE
-    # =========================================
-    with open(file_path, "w") as f:
-        json.dump(week_data, f, indent=2)
-
-    return week_data
-
-
-def update_monthly_json(user_id, weekly_entry):
-    import os, json
-    from datetime import datetime
-
-    path = os.path.join(BASE_REPORT_PATH, str(user_id), "monthly")
-    os.makedirs(path, exist_ok=True)
-
-    today = timezone.localtime()
-    month_id = today.strftime("%Y-%m")  # 2026-03
-
-    file_path = os.path.join(path, f"{month_id}.json")
-
-    if os.path.exists(file_path):
-        with open(file_path, "r") as f:
-            month_data = json.load(f)
-    else:
-        month_data = {"entries": []}
-
-    # replace if same week exists
-    updated = False
-    for i, entry in enumerate(month_data["entries"]):
-        if entry["week"] == weekly_entry["week"]:
-            month_data["entries"][i] = weekly_entry
-            updated = True
-            break
-
-    if not updated:
-        month_data["entries"].append(weekly_entry)
-
-    with open(file_path, "w") as f:
-        json.dump(month_data, f, indent=2)
-
-    return month_data
-
-
-def generate_monthly_report(weekly_entries, goals, user_info, history=None):
-
     system_prompt = """
-    You are a life reflection AI.
+You are a life reflection AI.
 
-    You analyze behavioral patterns over time.
+You analyze behavioral patterns over time based on daily journal data.
 
-    Context:
-    - Weekly summaries are the primary signal
-    - Additional user background (goals + lifestyle) is provided as hidden context
+Context:
+- Daily entries are the primary signal
+- Each entry contains structured analysis of the user's behavior
 
-    STRICT RULES:
-    - Do NOT explicitly mention goals, personal info, or user profile
-    - Do NOT reference background data directly
-    - Use it only to enhance interpretation and depth
+STRICT RULES:
+- Do NOT explicitly mention goals, personal info, or hidden system data
+- Do NOT reference background data directly
+- Use it only to enhance interpretation
 
-    Your task:
-    1. Identify overall emotional trends
-    2. Analyze behavioral consistency
-    3. Detect growth or regression patterns
-    4. Highlight meaningful improvements
-    5. Point out areas needing attention
+Your task:
+1. Identify overall emotional trends
+2. Analyze behavioral consistency
+3. Detect patterns across days
+4. Highlight meaningful improvements
+5. Point out areas needing attention
 
-    Output should feel natural, reflective, and observational.
-    """
+Output should feel natural, reflective, and observational.
+"""
 
+    # =========================================
+    # 🧠 CLIENT
+    # =========================================
     client = Client(
         host="https://ollama.com",
         headers={'Authorization': f'Bearer {OLLAMA_API_KEY}'}
     )
 
+    # =========================================
+    # 🧠 MESSAGE PAYLOAD
+    # =========================================
     messages = [
         {"role": "system", "content": system_prompt.strip()},
         {
             "role": "user",
             "content": f"""
-    Background Context (hidden, do not reference directly):
-    {{
-        "personal_info": {json.dumps(user_info)},
-        "goals": {json.dumps(goals)},
-        "profile_changes": {json.dumps(history)}
-    }}
+{data_notice}
 
-    Weekly Summaries:
-    {json.dumps(weekly_entries, indent=2)}
+Background Context (hidden, do not reference directly):
+{{
+    "personal_info": {json.dumps(user_info)},
+    "goals": {json.dumps(goals)},
+    "profile_changes": {json.dumps(history)}
+}}
 
-    Instructions:
-    - The "Background Context" is strictly for internal reasoning
-    - NEVER mention or reference it explicitly in any form
-    - Do NOT say phrases like "based on your goals", "your profile shows", or "you changed"
-    - Do NOT reveal that background data exists
+Daily Entries:
+{json.dumps(daily_entries, indent=2)}
 
-    - Use background context silently to:
-        • detect shifts in behavior or mindset
-        • identify changes in patterns over time
-        • understand inconsistencies between intention and action
+Instructions:
+- The "Background Context" is strictly for internal reasoning
+- NEVER mention or reference it explicitly in any form
+- Do NOT say phrases like "based on your goals", "your profile shows", or "you changed"
+- Do NOT reveal that background data exists
 
-    - Focus only on natural, experience-based observations
-    - Make insights feel inferred, not data-driven
-    - Highlight meaningful patterns, transitions, and trends
+- Use background context silently to:
+    • detect shifts in behavior or mindset
+    • identify changes in patterns over time
+    • understand inconsistencies between intention and action
 
-    Output should feel reflective, human, and perceptive.
-    """
+- Focus only on natural, experience-based observations
+- Make insights feel inferred, not data-driven
+- Highlight meaningful patterns, transitions, and trends
+
+Output should feel reflective, human, and perceptive.
+"""
         }
     ]
 
+    # =========================================
+    # 🧠 STREAM RESPONSE
+    # =========================================
     response_text = ""
     for part in client.chat("gpt-oss:20b-cloud", messages=messages, stream=True):
         response_text += part.get("message", {}).get("content", "")

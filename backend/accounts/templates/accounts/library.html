@@ -2,25 +2,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- =========================================
+         📄 META
+    ========================================= -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Library</title>
+    <title>The Chain | Library</title>
+
+    <!-- =========================================
+         🎨 CSS
+    ========================================= -->
+    <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
     <link rel="stylesheet" href="{% static 'accounts/css/library.css' %}?v={% now 'U' %}">
 </head>
-<body>
-    <header class="library-header">
-        <h1>The Library</h1>
-        <p>Explore insights aligned with your goalsheet vision</p>
-        <div class="header-line"></div>
-    </header>
 
-    <section id="library-container" class="books-section">
-        <!-- 📚 Book tiles will appear here dynamically later -->
-        <div class="placeholder">
-            <p>No books to display yet. Your personalized library will appear here once generated.</p>
-        </div>
-    </section>
-    <script src="{% static 'accounts/js/library.js' %}?v={% now 'U' %}"></script>
+<body>
+
+<!-- =========================================
+     🔙 BACK BUTTON (TOP LEFT)
+========================================= -->
+<div class="back-btn-container">
+    <a href="{% url 'dashboard' %}" class="back-btn">← Dashboard</a>
+</div>
+
+<!-- =========================================
+     🌿 HEADER
+========================================= -->
+<header class="library-header">
+    <h1>The Library</h1>
+    <p>Explore insights aligned with your goalsheet vision</p>
+    <div class="header-line"></div>
+</header>
+
+<!-- =========================================
+     📚 LIBRARY CONTENT
+========================================= -->
+<section id="library-container" class="books-section">
+
+    <!-- Placeholder (before JS loads content) -->
+    <div class="placeholder">
+        <p>Your collection will appear here once your library is ready.</p>
+    </div>
+
+</section>
+
+<!-- =========================================
+     ⚙️ JS
+========================================= -->
+<script src="{% static 'accounts/js/library.js' %}?v={% now 'U' %}"></script>
 
 </body>
 </html>

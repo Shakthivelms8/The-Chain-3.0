@@ -1,0 +1,292 @@
+// =============================
+// DASHBOARD WIDGETS MODULE
+// =============================
+
+
+// =============================
+// LOAD WIDGET CSS DYNAMICALLY
+// =============================
+
+
+
+async function initDashboardWidgets() {
+    try {
+        console.log("📊 Initializing dashboard widgets...");
+
+        const { daily, monthly } = await fetchAllReports();
+
+        const counts = computeReportCounts(daily, monthly);
+        const consistency = computeStreak(daily);
+        const currentStreak = consistency.streak;
+        const missedDays = await fetchMissedDays();
+
+        renderRightWidget(counts, missedDays);
+        renderLeftWidget(consistency, currentStreak);
+
+    } catch (err) {
+        console.error("❌ Widget init failed:", err);
+    }
+}
+
+// =============================
+// FETCH DATA
+// =============================
+
+async function fetchAllReports() {
+    try {
+        const [dailyRes, monthlyRes] = await Promise.all([
+            fetch("/api/reports/daily/"),
+            fetch("/api/reports/monthly/")
+        ]);
+
+        const daily = await dailyRes.json();
+        const monthly = await monthlyRes.json();
+
+        return {
+            daily: Array.isArray(daily) ? daily : [],
+            monthly: Array.isArray(monthly) ? monthly : []
+        };
+
+    } catch (err) {
+        console.error("❌ Fetch reports failed:", err);
+        return { daily: [], monthly: [] };
+    }
+}
+
+// =============================
+// COMPUTE METRICS
+// =============================
+
+function computeReportCounts(daily, monthly) {
+    return {
+        daily: daily.length,
+        monthly: monthly.length
+    };
+}
+
+function computeStreak(dailyReports) {
+    if (!dailyReports.length) {
+        return {
+            streak: 0,
+            percent: 0,
+            activeDays: 0,
+            totalDays: 0
+        };
+    }
+
+    // 🔹 Convert report dates into a SET for O(1) lookup
+    const reportDates = new Set(
+        dailyReports.map(r => {
+            const d = new Date(r.title);
+            return d.toISOString().split("T")[0]; // YYYY-MM-DD
+        })
+    );
+
+    // 🔹 Start from TODAY
+    let current = new Date();
+    let streak = 0;
+
+    while (true) {
+        const key = current.toISOString().split("T")[0];
+
+        if (reportDates.has(key)) {
+            streak++;
+            current.setDate(current.getDate() - 1); // go to previous day
+        } else {
+            break; // 🔥 break on first missing day
+        }
+    }
+
+    // =============================
+    // 📊 Keep your existing stats
+    // =============================
+
+    const dates = dailyReports.map(r => new Date(r.title));
+    const firstDate = new Date(Math.min(...dates));
+    const today = new Date();
+
+    const totalDays = Math.ceil((today - firstDate) / (1000 * 60 * 60 * 24)) + 1;
+    const activeDays = dates.length;
+    const percent = Math.round((activeDays / totalDays) * 100);
+
+    return {
+        streak,        // 🔥 NEW (strict streak)
+        percent,
+        activeDays,
+        totalDays
+    };
+}
+
+
+// =============================
+// RENDER RIGHT WIDGET (REPORT COUNTS)
+// =============================
+
+function animateNumber(el, target, suffix = "", duration = 800) {
+    let start = 0;
+    const increment = target / (duration / 16);
+
+    function update() {
+        start += increment;
+
+        if (start >= target) {
+            el.textContent = Math.round(target) + suffix;
+            return;
+        }
+
+        el.textContent = Math.round(start) + suffix;
+        requestAnimationFrame(() => {
+            document.documentElement.style.setProperty("--consistency", consistency.percent || 0);
+        });
+    }
+
+    update();
+}
+
+function renderRightWidget(counts, missedDays) {
+    const container = document.getElementById("right-widget");
+    if (!container) return;
+
+    let current = "daily";
+
+    function render() {
+
+        const missedCount = missedDays.length;
+
+        let missedHTML = "";
+
+        if (missedCount === 0) {
+            missedHTML = `
+                <div class="widget-box">
+                    <h3>Missed days</h3>
+                    <div class="widget-subtext">No missed days</div>
+                </div>
+            `;
+        } else {
+            missedHTML = `
+                <div class="widget-box missed-box">
+                    <h3>Missed Days</h3>
+                    <div class="widget-number">${missedCount}</div>
+                    <div class="widget-subtext">This week</div>
+                </div>
+            `;
+        }
+
+        container.innerHTML = `
+            <div class="widget-box reports-box">
+                <h3>Reports Generated</h3>
+
+                <div class="widget-number">
+                    ${counts[current]}
+                </div>
+
+                <div class="widget-tabs">
+                    <button data-type="daily" class="${current === "daily" ? "active" : ""}">Daily</button>
+                    <button data-type="monthly" class="${current === "monthly" ? "active" : ""}">Monthly</button>
+                </div>
+            </div>
+
+            ${missedHTML}
+        `;
+
+        const buttons = container.querySelectorAll("button");
+
+        buttons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                current = btn.dataset.type;
+                render();
+            });
+        });
+    }
+
+    render();
+}
+
+// =============================
+// RENDER LEFT WIDGET (STREAK)
+// =============================
+
+function renderLeftWidget(consistency, currentStreak) {
+    const container = document.getElementById("left-widget");
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="widget-box consistency-box">
+            <h3>Consistency</h3>
+
+            <div class="widget-number">
+                ${consistency.percent}%
+            </div>
+
+            <div class="widget-subtext">
+                ${consistency.activeDays} / ${consistency.totalDays} days
+            </div>
+        </div>
+
+        <div class="widget-box streak-box">
+            <h3>Current Streak</h3>
+
+            <div class="widget-number">
+                ${currentStreak} days
+            </div>
+
+            <div class="widget-subtext">
+                Keep it going
+            </div>
+        </div>
+    `;
+
+    // ✅ FIX: set CSS vars AFTER render
+    document.documentElement.style.setProperty("--consistency", consistency.percent || 0);
+    document.documentElement.style.setProperty("--streak", currentStreak || 0);
+}
+
+
+
+
+function computeCurrentStreak(dailyReports) {
+    if (!dailyReports.length) return 0;
+
+    const dates = dailyReports
+        .map(r => new Date(r.title))
+        .sort((a, b) => b - a); // latest first
+
+    // normalize all dates
+    dates.forEach(d => d.setHours(0,0,0,0));
+
+    let streak = 1;
+
+    for (let i = 0; i < dates.length - 1; i++) {
+        const current = dates[i];
+        const next = dates[i + 1];
+
+        const diff = (current - next) / (1000 * 60 * 60 * 24);
+
+        if (diff === 1) {
+            streak++;
+        } else {
+            break;
+        }
+    }
+
+    return streak;
+}
+
+
+async function fetchMissedDays() {
+    try {
+        const res = await fetch("/api/missed-days/");
+        const data = await res.json();
+
+        return data.missed_days || [];
+    } catch (err) {
+        console.error("Missed days fetch failed:", err);
+        return [];
+    }
+}
+
+// =============================
+// AUTO INIT
+// =============================
+
+document.addEventListener("DOMContentLoaded", initDashboardWidgets);

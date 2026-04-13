@@ -3,7 +3,6 @@
 /* ============================= */
 
 let dailyReportsCache = []; // 🔥 global (top of file)
-let weeklyReportsCache = [];
 let monthlyReportsCache = [];
 let modal;
 let modalText;
@@ -219,33 +218,6 @@ function filterDailyReports() {
 }
 
 
-function filterWeeklyReports() {
-
-    const month = parseInt(document.getElementById("monthFilter-weeklyCalendarBar").value);
-    const year = parseInt(document.getElementById("yearFilter-weeklyCalendarBar").value);
-
-    const container = document.getElementById("weeklyTiles");
-    if (!container) return;
-
-    container.innerHTML = "";
-
-    const filtered = weeklyReportsCache.filter(r => {
-        const match = r.title.match(/\d{4}-\d{2}-\d{2}/);
-        if (!match) return false;
-
-        const d = new Date(match[0]);
-        return d.getMonth() === month && d.getFullYear() === year;
-    });
-
-    if (filtered.length === 0) {
-        container.innerHTML = "<p>No weekly reports for this period.</p>";
-        return;
-    }
-
-    filtered.forEach(report => {
-        container.appendChild(createReportTile(report));
-    });
-}
 
 
 function filterMonthlyReports() {
@@ -321,7 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 tabs.forEach(t => t.classList.remove("active"));
                 tab.classList.add("active");
 
-                slider.style.transform = `translateX(-${index * 100 / 3}%)`;
+                slider.style.transform = `translateX(-${index * 100}%)`;
 
                 moveSlider(index);
             });
@@ -395,38 +367,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    /* ============================= */
-    /* WEEKLY REPORTS */
-    /* ============================= */
-
-    async function loadWeeklyReports(){
-
-        const container = document.getElementById("weeklyTiles");
-        if (!container) return;
-
-        container.innerHTML = "";
-
-        try{
-            const response = await fetch("/api/reports/weekly/");
-            const data = await response.json();
-
-            weeklyReportsCache = data; // ✅ FIXED POSITION
-            populateFilters("weeklyCalendarBar", weeklyReportsCache);
-
-            if(!data || data.length === 0){
-                container.innerHTML = "<p>No weekly reports available.</p>";
-                return;
-            }
-
-            data.forEach((report) => {
-               container.appendChild(createReportTile(report));
-            });
-
-        } catch(err){
-            console.error("Weekly reports error:", err);
-            container.innerHTML = "<p>Error loading weekly reports.</p>";
-        }
-    }
 
     /* ============================= */
     /* MONTHLY REPORTS */
@@ -466,7 +406,6 @@ document.addEventListener("DOMContentLoaded", () => {
         console.log("🔥 Initial report load triggered");
 
         loadDailyReports();
-        loadWeeklyReports();
         loadMonthlyReports();
 
         setTimeout(() => {
@@ -474,12 +413,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // 🔥 CREATE FIRST
             createCalendarFilter("dailyCalendarBar", "full");
-            createCalendarFilter("weeklyCalendarBar", "full");
             createCalendarFilter("monthlyCalendarBar", "year-only");
 
             // 🔥 THEN populate (after filters exist)
             populateFilters("dailyCalendarBar", dailyReportsCache);
-            populateFilters("weeklyCalendarBar", weeklyReportsCache);
             populateFilters("monthlyCalendarBar", monthlyReportsCache); // ✅ ADD THIS
 
             // listeners...
@@ -489,18 +426,12 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("yearFilter-dailyCalendarBar")
                 ?.addEventListener("change", filterDailyReports);
 
-            document.getElementById("monthFilter-weeklyCalendarBar")
-                ?.addEventListener("change", filterWeeklyReports);
-
-            document.getElementById("yearFilter-weeklyCalendarBar")
-                ?.addEventListener("change", filterWeeklyReports);
 
             document.getElementById("yearFilter-monthlyCalendarBar")
                 ?.addEventListener("change", filterMonthlyReports);
 
             // apply filters
             filterDailyReports();
-            filterWeeklyReports();
             filterMonthlyReports();
 
         }, 600);

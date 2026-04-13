@@ -1,129 +1,121 @@
-/* ===== HOMEPAGE LAYOUT ===== */
-
-/* Center homepage vertically */
+/* ===== BASE ===== */
 body {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #0A0E0C;
+    color: #DCDCDC;
 }
 
-/* Container tweak */
-.container {
-    width: 100%;
+/* Sections */
+section {
+    padding: 50px 20px;
     max-width: 900px;
+    margin: 20px auto;
     text-align: center;
 }
 
-/* ===== LOGO ===== */
+/* BOX STYLE (IMPORTANT) */
+.box {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 30px;
+    background: rgba(255,255,255,0.02);
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+/* ===== HERO ===== */
+.hero {
+    margin-top: 40px;
+}
+
 .eclipse {
-    width: 80px;
-    height: 80px;
+    width: 70px;
+    height: 70px;
     border: 2px solid #8BAE8D;
     border-radius: 50%;
-    margin: 20px auto 40px auto;
-    position: relative;
-    background: radial-gradient(circle at center, rgba(139,174,141,0.15) 0%, rgba(15,20,18,1) 70%);
-    box-shadow: 0 0 10px rgba(139,174,141,0.25);
-    animation: breathing-glow 6s ease-in-out infinite;
+    margin: 0 auto 20px;
+    animation: breathe 6s ease-in-out infinite;
 }
 
-@keyframes breathing-glow {
-    0% { box-shadow: 0 0 15px rgba(139,174,141,0.2); }
-    50% { box-shadow: 0 0 30px rgba(139,174,141,0.5); }
-    100% { box-shadow: 0 0 15px rgba(139,174,141,0.2); }
+@keyframes breathe {
+    0% { box-shadow: 0 0 10px rgba(139,174,141,0.2); }
+    50% { box-shadow: 0 0 30px rgba(139,174,141,0.4); }
+    100% { box-shadow: 0 0 10px rgba(139,174,141,0.2); }
 }
 
-.eclipse:hover {
-    transform: scale(1.05);
+.hero h1 {
+    font-size: 2.2rem;
+    font-weight: 400;
 }
 
-/* ===== HERO TEXT ===== */
-.hero-text h1 {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 2.5rem;
-    line-height: 1.4em;
-    margin-bottom: 30px;
+.sub {
+    margin: 15px 0 20px;
+    color: #A8B2A5;
+    font-size: 0.95rem;
 }
 
-/* ===== BUTTON GROUP ===== */
+/* ===== BUTTONS ===== */
 .buttons {
     display: flex;
     justify-content: center;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: 12px;
 }
 
-/* Bronze primary button */
+.btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
 .btn.bronze {
-    background-color: #C49B66;
-    color: #0F1412;
+    background: #C49B66;
+    color: #0A0E0C;
+    border: none;
 }
 
-.btn.bronze:hover {
-    box-shadow: 0 0 15px rgba(196,155,102,0.5);
-}
-
-/* Outline button */
 .btn.outline {
-    background: transparent;
     border: 1px solid #8BAE8D;
-    color: #EAEAEA;
+    background: transparent;
+    color: #DCDCDC;
 }
 
-.btn.outline:hover {
-    background-color: rgba(139,174,141,0.1);
-}
-
-/* ===== CARDS ===== */
-.cards {
+/* ===== FLOW ===== */
+.flow {
     display: flex;
-    justify-content: center;
-    margin-top: 60px;
     gap: 20px;
     flex-wrap: wrap;
+    justify-content: center;
 }
 
-.card {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.2rem;
-    padding: 20px;
-    min-width: 180px;
-    flex: 1 1 200px;
-    text-align: center;
-    transition: 0.3s ease;
+.step {
+    width: 220px;
 }
 
-.card:hover {
-    transform: scale(1.05);
+/* ===== FEATURES ===== */
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
 }
 
-/* ===== FOOTER ===== */
-footer {
-    margin-top: 60px;
-    font-size: 0.9em;
+/* ===== TEXT ===== */
+h2 {
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+p {
     color: #A8B2A5;
+    font-size: 0.95rem;
 }
 
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-
-    .hero-text h1 {
-        font-size: 1.8rem;
-    }
-
-    .buttons {
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .btn {
-        width: 100%;
-        max-width: 280px;
-    }
-
-    .cards {
-        flex-direction: column;
-        align-items: center;
-    }
+.app-name {
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+    color: #8BAE8D;
+    margin-bottom: 20px;
+    text-transform: uppercase;
 }
+
+

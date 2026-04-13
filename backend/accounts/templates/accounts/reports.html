@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Reflection Reports</title>
-
+<link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'accounts/css/reports.css' %}?v={% now 'U' %}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
 </head>
@@ -26,8 +26,7 @@
 <!-- TABS -->
 <div class="tabs">
     <div class="tab active" data-tab="0">Daily</div>
-    <div class="tab" data-tab="1">Weekly</div>
-    <div class="tab" data-tab="2">Monthly</div>
+    <div class="tab" data-tab="1">Monthly</div>
     <div class="tab-slider"></div>
 </div>
 
@@ -53,23 +52,6 @@
 
     </div>
 
-    <!-- ================= WEEKLY ================= -->
-    <div class="report-page">
-
-        <div class="report-content"> <!-- 🔥 WRAPPER -->
-
-            <div class="calendar-bar" id="weeklyCalendarBar"></div>
-
-            <div class="tile-grid" id="weeklyTiles">
-                <div class="report-tile">
-                    <h3>Weekly Reports</h3>
-                    <p>Click Generate Report to load reflections.</p>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
 
     <!-- ================= MONTHLY ================= -->
     <div class="report-page">

@@ -66,7 +66,7 @@ const confirmBtn = document.getElementById("confirm-delete");
 // 🔓 Open dialog
 // ----------------------------
 openBtn?.addEventListener("click", () => {
-    dialog.style.display = "flex";
+    console.log("Delete dialog handled by OTP flow");
 });
 
 // ----------------------------
@@ -79,46 +79,8 @@ cancelBtn?.addEventListener("click", () => {
 // ----------------------------
 // 🗑️ Confirm delete
 // ----------------------------
-confirmBtn?.addEventListener("click", async () => {
-    try {
-        const res = await fetch("/api/delete-account/", {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": getCSRFToken()
-            }
-        });
-
-
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = "Deleting...";
-        if (!res.ok) {
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = "Delete";
-            throw new Error("Delete failed");
-        }
-
-        // 📄 Download PDF
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "your_data.pdf";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-
-        // Close dialog
-        dialog.style.display = "none";
-
-        // 🔄 Redirect after short delay
-        setTimeout(() => {
-            window.location.href = "/";
-        }, 1500);
-
-    } catch (err) {
-        console.error("Delete failed:", err);
-    }
+confirmBtn?.addEventListener("click", () => {
+  console.log("Delete blocked — OTP required");
 });
 
 function importAccountModule() {
