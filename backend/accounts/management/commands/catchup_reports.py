@@ -10,9 +10,13 @@ from accounts.views import (
     generate_monthly_report
 )
 
+from accounts.normalize_journals import build_compiled_month
+from accounts.behaviour_engine import run_behavior_engine
+from accounts.memory_engine import run_memory_engine
+
 
 class Command(BaseCommand):
-    help = "Catch up missed daily and monthly reports"
+    help = "Catch up missed reports (FULL INTELLIGENCE PIPELINE)"
 
     def handle(self, *args, **kwargs):
 
@@ -31,15 +35,10 @@ class Command(BaseCommand):
             first_journal = Blog.objects.filter(user=user).order_by("created_at").first()
 
             if not first_journal:
-                self.stdout.write("⚠️ No journals at all → skipping")
+                self.stdout.write("⚠️ No journals → skipping")
                 continue
 
             start_date = first_journal.created_at.date()
-
-            if start_date > yesterday:
-                self.stdout.write("⏭️ No missing days")
-                continue
-
             current_date = start_date
 
             while current_date <= yesterday:
@@ -47,7 +46,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"➡️ Checking {current_date}")
 
                 # ==================================================
-                # 🟢 DAILY REPORT
+                # 🟢 DAILY
                 # ==================================================
                 exists = Report.objects.filter(
                     user=user,
@@ -76,7 +75,6 @@ class Command(BaseCommand):
                             if isinstance(journal_text, bytes):
                                 journal_text = journal_text.decode("utf-8")
 
-                            # 🔥 Simulate date
                             original_now = timezone.now
                             timezone.now = lambda: timezone.make_aware(
                                 datetime.combine(current_date, datetime.min.time())
@@ -91,18 +89,19 @@ class Command(BaseCommand):
                         except Exception as e:
                             self.stdout.write(f"❌ Daily error: {e}")
                     else:
-                        self.stdout.write("⚠️ No journal → skipping daily")
+                        self.stdout.write("⚠️ No journal")
+
                 else:
-                    self.stdout.write("⏭️ Daily already exists")
+                    self.stdout.write("⏭️ Daily exists")
 
                 # ==================================================
-                # 🔴 MONTHLY REPORT (FROM DAILY JSON + YEAR LAYER)
+                # 🔴 MONTHLY
                 # ==================================================
                 next_day = current_date + timedelta(days=1)
 
                 if next_day.month != current_date.month:
 
-                    year = current_date.strftime("%Y")          # 🆕 YEAR
+                    year = current_date.strftime("%Y")
                     month_id = current_date.strftime("%Y-%m")
                     month_start = current_date.replace(day=1)
 
@@ -114,68 +113,93 @@ class Command(BaseCommand):
 
                     if not monthly_exists:
 
-                        self.stdout.write(f"📊 Generating monthly → {month_id}")
+                        self.stdout.write(f"\n📊 Generating monthly → {month_id}")
 
                         try:
-                            # =========================================
-                            # 📁 LOAD DAILY JSON (WITH YEAR)
-                            # =========================================
-                            daily_json_dir = os.path.join(
+                            # -----------------------------------------
+                            # STEP 1: NORMALIZATION
+                            # -----------------------------------------
+                            self.stdout.write("🧠 Normalization...")
+                            compiled_path = build_compiled_month(user_id, month_id)
+
+                            if not compiled_path:
+                                self.stdout.write("⚠️ No processed data")
+                                current_date += timedelta(days=1)
+                                continue
+
+                            # -----------------------------------------
+                            # STEP 2: BEHAVIOR ENGINE
+                            # -----------------------------------------
+                            self.stdout.write("🧠 Behavior analysis...")
+                            insight_path = run_behavior_engine(user_id, month_id)
+
+                            if not insight_path:
+                                self.stdout.write("⚠️ Behavior failed")
+                                current_date += timedelta(days=1)
+                                continue
+
+                            # -----------------------------------------
+                            # STEP 3: MEMORY ENGINE
+                            # -----------------------------------------
+                            self.stdout.write("🧠 Memory update...")
+                            memory_path = run_memory_engine(user_id, month_id)
+
+                            # -----------------------------------------
+                            # LOAD FILES
+                            # -----------------------------------------
+                            base_path = os.path.join(
                                 "media/reports",
                                 str(user_id),
                                 year,
-                                month_id,
-                                "daily",
-                                "json"
+                                month_id
                             )
 
-                            if not os.path.exists(daily_json_dir):
-                                self.stdout.write("⚠️ No daily JSON folder → skipping monthly")
+                            processed_file = os.path.join(base_path, "processed", f"{month_id}.json")
+
+                            if not os.path.exists(processed_file):
+                                self.stdout.write("⚠️ No processed file")
                                 current_date += timedelta(days=1)
                                 continue
 
-                            daily_entries = []
+                            with open(processed_file, "r") as f:
+                                processed_data = json.load(f)
 
-                            for file in sorted(os.listdir(daily_json_dir)):
-                                if file.endswith(".json"):
-                                    with open(os.path.join(daily_json_dir, file), "r") as f:
-                                        daily_entries.append(json.load(f))
+                            with open(insight_path, "r") as f:
+                                insight_data = json.load(f)
 
-                            entry_count = len(daily_entries)
-                            low_data = entry_count < 10
-                            if not daily_entries:
-                                self.stdout.write("⚠️ No daily entries → skipping monthly")
+                            memory_data = {}
+                            if memory_path and os.path.exists(memory_path):
+                                with open(memory_path, "r") as f:
+                                    memory_data = json.load(f)
+
+                            entry_count = len(processed_data.get("entries", []))
+
+                            if entry_count == 0:
+                                self.stdout.write("⚠️ No entries")
                                 current_date += timedelta(days=1)
                                 continue
 
-                            self.stdout.write(f"📊 Found {len(daily_entries)} daily entries")
+                            self.stdout.write(f"📊 Entries: {entry_count}")
 
-                            # =========================================
-                            # 🧠 GENERATE MONTHLY REPORT
-                            # =========================================
+                            # -----------------------------------------
+                            # FINAL REPORT
+                            # -----------------------------------------
                             monthly_text = generate_monthly_report(
-                                daily_entries,
+                                insight_data,
+                                processed_data,
                                 user.goalsheet_file.path if user.goalsheet_file else "",
                                 user.personal_info or {},
-                                [],
-                                entry_count=entry_count   # 🔥 THIS IS THE KEY
+                                memory_data,
+                                entry_count=entry_count
                             )
-                            # =========================================
-                            # 💾 SAVE REPORT (WITH YEAR)
-                            # =========================================
-                            monthly_dir = os.path.join(
-                                "media/reports",
-                                str(user_id),
-                                year,
-                                month_id,
-                                "monthly"
-                            )
+
+                            # -----------------------------------------
+                            # SAVE
+                            # -----------------------------------------
+                            monthly_dir = os.path.join(base_path, "monthly")
                             os.makedirs(monthly_dir, exist_ok=True)
 
-                            monthly_file_path = os.path.join(
-                                monthly_dir,
-                                f"{month_id}.txt"
-                            )
+                            monthly_file_path = os.path.join(monthly_dir, f"{month_id}.txt")
 
                             with open(monthly_file_path, "w", encoding="utf-8") as f:
                                 f.write(monthly_text)
@@ -188,13 +212,13 @@ class Command(BaseCommand):
                                 status="final"
                             )
 
-                            self.stdout.write("✅ Monthly generated (from daily JSON)")
+                            self.stdout.write("✅ Monthly generated")
 
                         except Exception as e:
                             self.stdout.write(f"❌ Monthly error: {e}")
 
                     else:
-                        self.stdout.write("⏭️ Monthly already exists")
+                        self.stdout.write("⏭️ Monthly exists")
 
                 current_date += timedelta(days=1)
 

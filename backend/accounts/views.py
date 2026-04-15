@@ -1085,8 +1085,12 @@ def process_journal_and_generate_report(user_profile, journal_text):
     daily_dir = os.path.join(base_dir, "daily")
     daily_json_dir = os.path.join(daily_dir, "json")
 
+    # 🔥 NEW: monthly processed dir
+    processed_dir = os.path.join(base_dir, "processed")
+
     os.makedirs(daily_dir, exist_ok=True)
     os.makedirs(daily_json_dir, exist_ok=True)
+    os.makedirs(processed_dir, exist_ok=True)
 
     # =========================================
     # 📄 SAVE DAILY TEXT REPORT
@@ -1097,7 +1101,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
         f.write(report_text)
 
     # =========================================
-    # 🧾 SAVE DAILY JSON
+    # 🧾 SAVE DAILY JSON (KEEP FOR COMPATIBILITY)
     # =========================================
     daily_json_path = os.path.join(daily_json_dir, f"{today_str}.json")
 
@@ -1106,6 +1110,44 @@ def process_journal_and_generate_report(user_profile, journal_text):
             "date": today_str,
             "analysis": analysis
         }, f, indent=2)
+
+    # =========================================
+    # 🔥 UPDATE MONTHLY JSON (MASTER FILE)
+    # =========================================
+    monthly_json_path = os.path.join(processed_dir, f"{month_id}.json")
+
+    try:
+        # Load existing or create new
+        if os.path.exists(monthly_json_path):
+            with open(monthly_json_path, "r") as f:
+                monthly_data = json.load(f)
+        else:
+            monthly_data = {
+                "month": month_id,
+                "entries": []
+            }
+
+        # Prevent duplicates
+        existing_dates = {e["date"] for e in monthly_data["entries"]}
+
+        if today_str not in existing_dates:
+            monthly_data["entries"].append({
+                "date": today_str,
+                "analysis": analysis
+            })
+
+            # 🔥 Sort entries (VERY IMPORTANT)
+            monthly_data["entries"] = sorted(
+                monthly_data["entries"],
+                key=lambda x: x["date"]
+            )
+
+            # Save back
+            with open(monthly_json_path, "w") as f:
+                json.dump(monthly_data, f, indent=2)
+
+    except Exception as e:
+        print("❌ Monthly JSON update failed:", e)
 
     # =========================================
     # 🧠 SAFE FIELD LENGTH (DB)
@@ -1129,6 +1171,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
     )
 
     print("✅ Daily report + JSON saved successfully")
+    print(f"📊 Monthly JSON updated → {monthly_json_path}")
 
     return report_text
 

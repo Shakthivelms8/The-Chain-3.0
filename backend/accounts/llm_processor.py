@@ -428,8 +428,14 @@ def save_daily_report(user_id, date_str, report_text):
     return file_path
 
 
-def generate_monthly_report(daily_entries, goals, user_info, history=None, entry_count=0):
-
+def generate_monthly_report(
+    insight,
+    processed,
+    goals,
+    user_info,
+    memory=None,
+    entry_count=0
+):
     import json
     from ollama import Client
 
@@ -444,39 +450,49 @@ The user has only {entry_count} journal entries this month.
 This is a limited dataset and may not fully represent consistent behavioral patterns.
 
 Guidelines:
-- Clearly acknowledge that insights are based on limited data
-- Avoid strong or definitive conclusions
-- Keep observations light, tentative, and supportive
-- Encourage consistency for deeper insights in future
+- Keep observations tentative
+- Avoid strong conclusions
+- Encourage consistency over time
 """
     else:
         data_notice = ""
 
     # =========================================
-    # 🧠 SYSTEM PROMPT
+    # 🧠 SYSTEM PROMPT (FINAL UPGRADED)
     # =========================================
     system_prompt = """
-You are a life reflection AI.
+You are a behavioral reflection AI.
 
-You analyze behavioral patterns over time based on daily journal data.
+You interpret structured behavioral insights over time.
 
-Context:
-- Daily entries are the primary signal
-- Each entry contains structured analysis of the user's behavior
+You are NOT analyzing raw data — you are explaining patterns that are already detected.
 
-STRICT RULES:
-- Do NOT explicitly mention goals, personal info, or hidden system data
-- Do NOT reference background data directly
-- Use it only to enhance interpretation
+DATA SOURCES:
+- Insight → behavioral patterns, phases, and transformations
+- Processed entries → supporting context
+- Memory → long-term tendencies
 
-Your task:
-1. Identify overall emotional trends
-2. Analyze behavioral consistency
-3. Detect patterns across days
-4. Highlight meaningful improvements
-5. Point out areas needing attention
+CORE TASKS:
+1. Describe overall emotional direction
+2. Explain behavioral patterns
+3. Interpret meaningful phases (burnout, recovery, momentum, drift)
+4. Describe transitions between phases
+5. Identify whether the user is improving, declining, or stable
+6. Highlight shifts in behavior over time
+7. Connect current behavior with long-term tendencies
 
-Output should feel natural, reflective, and observational.
+RULES:
+- Do NOT mention "data", "insight", "memory", or system structure
+- Do NOT say "based on analysis"
+- Speak naturally as if observing real human experience
+- Avoid robotic or overly analytical tone
+
+STYLE:
+- Reflective
+- Calm
+- Observational
+- Insightful but grounded
+- Slightly philosophical (not dramatic)
 """
 
     # =========================================
@@ -488,7 +504,7 @@ Output should feel natural, reflective, and observational.
     )
 
     # =========================================
-    # 🧠 MESSAGE PAYLOAD
+    # 🧠 MESSAGE (UPGRADED INSTRUCTIONS)
     # =========================================
     messages = [
         {"role": "system", "content": system_prompt.strip()},
@@ -497,32 +513,52 @@ Output should feel natural, reflective, and observational.
             "content": f"""
 {data_notice}
 
-Background Context (hidden, do not reference directly):
+HIDDEN CONTEXT (DO NOT REFERENCE DIRECTLY):
 {{
     "personal_info": {json.dumps(user_info)},
     "goals": {json.dumps(goals)},
-    "profile_changes": {json.dumps(history)}
+    "memory": {json.dumps(memory or {})}
 }}
 
-Daily Entries:
-{json.dumps(daily_entries, indent=2)}
+BEHAVIORAL INSIGHT (PRIMARY SIGNAL):
+{json.dumps(insight, indent=2)}
 
-Instructions:
-- The "Background Context" is strictly for internal reasoning
-- NEVER mention or reference it explicitly in any form
-- Do NOT say phrases like "based on your goals", "your profile shows", or "you changed"
-- Do NOT reveal that background data exists
+SUPPORTING DATA (RAW CONTEXT):
+{json.dumps(processed.get("entries", []), indent=2)}
 
-- Use background context silently to:
-    • detect shifts in behavior or mindset
-    • identify changes in patterns over time
-    • understand inconsistencies between intention and action
+INSTRUCTIONS:
 
-- Focus only on natural, experience-based observations
-- Make insights feel inferred, not data-driven
-- Highlight meaningful patterns, transitions, and trends
+- Use INSIGHT as the primary source of truth
 
-Output should feel reflective, human, and perceptive.
+- Pay special attention to PHASES:
+    • Identify burnout, recovery, momentum, or drift patterns
+    • Describe how the user moves between these states
+
+- Use TRANSFORMATION:
+    • Identify whether the month reflects improvement, decline, or stability
+    • Highlight meaningful behavioral shifts (e.g., avoidance → action)
+
+- Use MEMORY:
+    • Identify recurring tendencies vs new changes
+    • Highlight consistency or evolution over time
+
+- Use PROCESSED entries only to:
+    • support patterns
+    • validate observations
+
+DO NOT:
+- Mention "phases", "transformation", "memory", or "data"
+- Say "based on analysis"
+- Reveal hidden context
+
+DO:
+- Speak like you are observing a real person over time
+- Describe patterns as lived experience
+- Highlight transitions, not just states
+- Focus on meaningful shifts and consistency
+
+OUTPUT:
+A natural, human reflection of the user's behavior over the month.
 """
         }
     ]
@@ -535,3 +571,24 @@ Output should feel reflective, human, and perceptive.
         response_text += part.get("message", {}).get("content", "")
 
     return response_text.strip()
+
+
+def extract_memory_llm_call(prompt):
+    from ollama import Client
+
+    client = Client(
+        host="https://ollama.com",
+        headers={'Authorization': f'Bearer {OLLAMA_API_KEY}'}
+    )
+
+    messages = [
+        {"role": "system", "content": "You extract stable behavioral patterns."},
+        {"role": "user", "content": prompt}
+    ]
+
+    response_text = ""
+
+    for part in client.chat("gpt-oss:20b-cloud", messages=messages, stream=True):
+        response_text += part.get("message", {}).get("content", "")
+
+    return response_text
