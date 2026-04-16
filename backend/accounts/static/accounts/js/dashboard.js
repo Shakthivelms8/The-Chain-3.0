@@ -9,6 +9,9 @@ const MEDIA_BASE = "/media/";
 let lastSavedText = "";
 let lastSavedImageCount = 0;
 
+
+
+
 function updateSaveButtonState() {
     const textarea = document.querySelector("#journal-content textarea");
     const previewContainer = document.getElementById("image-preview-container");
@@ -1036,3 +1039,4 @@ function closeMobileJournal() {
 
 /* INIT */
 document.addEventListener("DOMContentLoaded", initMobileJournal);
+
