@@ -1058,19 +1058,8 @@ def process_journal_and_generate_report(user_profile, journal_text):
     today_date = now.date()
     today_str = today_date.strftime("%Y-%m-%d")
 
-    # 🆕 YEAR + MONTH
     year = today_date.strftime("%Y")
     month_id = today_date.strftime("%Y-%m")
-
-    # =========================================
-    # 🧠 LLM PROCESSING
-    # =========================================
-    try:
-        analysis = analyze_journal_entry(journal_text)
-        report_text = generate_daily_report(journal_text, analysis)
-    except Exception as e:
-        print("❌ LLM failed:", e)
-        return None
 
     # =========================================
     # 📁 DIRECTORY SETUP (YEAR → MONTH)
@@ -1084,13 +1073,48 @@ def process_journal_and_generate_report(user_profile, journal_text):
 
     daily_dir = os.path.join(base_dir, "daily")
     daily_json_dir = os.path.join(daily_dir, "json")
-
-    # 🔥 NEW: monthly processed dir
     processed_dir = os.path.join(base_dir, "processed")
 
     os.makedirs(daily_dir, exist_ok=True)
     os.makedirs(daily_json_dir, exist_ok=True)
     os.makedirs(processed_dir, exist_ok=True)
+
+    # =========================================
+    # 🔥 LOAD MONTH CONTEXT (BEFORE LLM)
+    # =========================================
+    month_context = None
+    monthly_json_path = os.path.join(processed_dir, f"{month_id}.json")
+
+    if os.path.exists(monthly_json_path):
+        try:
+            with open(monthly_json_path, "r") as f:
+                monthly_data = json.load(f)
+
+            month_context = monthly_data.get("entries", [])
+
+            # ✅ SAFETY LIMIT (prevents prompt overload)
+            if month_context:
+                month_context = month_context[-10:]
+
+        except Exception as e:
+            print("⚠️ Failed to load processed JSON:", e)
+            month_context = None
+
+    # =========================================
+    # 🧠 LLM PROCESSING (WITH CONTEXT)
+    # =========================================
+    try:
+        analysis = analyze_journal_entry(journal_text)
+
+        report_text = generate_daily_report(
+            journal_text,
+            analysis,
+            month_context   # 🔥 NEW
+        )
+
+    except Exception as e:
+        print("❌ LLM failed:", e)
+        return None
 
     # =========================================
     # 📄 SAVE DAILY TEXT REPORT
@@ -1101,7 +1125,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
         f.write(report_text)
 
     # =========================================
-    # 🧾 SAVE DAILY JSON (KEEP FOR COMPATIBILITY)
+    # 🧾 SAVE DAILY JSON
     # =========================================
     daily_json_path = os.path.join(daily_json_dir, f"{today_str}.json")
 
@@ -1114,10 +1138,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
     # =========================================
     # 🔥 UPDATE MONTHLY JSON (MASTER FILE)
     # =========================================
-    monthly_json_path = os.path.join(processed_dir, f"{month_id}.json")
-
     try:
-        # Load existing or create new
         if os.path.exists(monthly_json_path):
             with open(monthly_json_path, "r") as f:
                 monthly_data = json.load(f)
@@ -1127,7 +1148,6 @@ def process_journal_and_generate_report(user_profile, journal_text):
                 "entries": []
             }
 
-        # Prevent duplicates
         existing_dates = {e["date"] for e in monthly_data["entries"]}
 
         if today_str not in existing_dates:
@@ -1136,13 +1156,12 @@ def process_journal_and_generate_report(user_profile, journal_text):
                 "analysis": analysis
             })
 
-            # 🔥 Sort entries (VERY IMPORTANT)
+            # 🔥 SORT (VERY IMPORTANT)
             monthly_data["entries"] = sorted(
                 monthly_data["entries"],
                 key=lambda x: x["date"]
             )
 
-            # Save back
             with open(monthly_json_path, "w") as f:
                 json.dump(monthly_data, f, indent=2)
 
@@ -1697,3 +1716,63 @@ def verify_otp(request):
     record.save()
 
     return JsonResponse({"valid": True})
+
+
+
+def calculate_profile_completion(user_profile):
+    personal_info = user_profile.personal_info or {}
+
+    # =========================================
+    # 🎯 ACTUAL FIELDS FROM YOUR FRONTEND
+    # =========================================
+    required_fields = [
+        "age",
+        "gender",
+        "occupation",
+        "relationship_status",
+        "sleep_pattern",
+        "physical_activity",
+        "smoking",
+        "alcohol",
+        "mental_state",
+    ]
+
+    # =========================================
+    # 🔍 COUNT FILLED FIELDS
+    # =========================================
+    filled_fields = 0
+
+    for field in required_fields:
+        value = personal_info.get(field)
+
+        if value and str(value).strip().lower() not in ["", "null", "none"]:
+            filled_fields += 1
+
+    personal_score = filled_fields / len(required_fields)
+
+    # =========================================
+    # 📄 GOALSHEET
+    # =========================================
+    goalsheet_score = 1 if user_profile.goalsheet_file else 0
+
+    # =========================================
+    # 📊 FINAL SCORE
+    # =========================================
+    total_score = (personal_score + goalsheet_score) / 2
+    percent = int(total_score * 100)
+
+    return {
+        "percent": percent,
+        "is_complete": percent == 100,
+        "missing": {
+            "personal_info": personal_score < 1,
+            "goalsheet": not bool(user_profile.goalsheet_file)
+        }
+    }
+
+
+@login_required
+def profile_completion_status(request):
+    user_profile = request.user.profile
+    data = calculate_profile_completion(user_profile)
+    return JsonResponse(data)

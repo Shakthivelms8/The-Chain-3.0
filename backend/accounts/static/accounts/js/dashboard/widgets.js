@@ -19,15 +19,86 @@ async function initDashboardWidgets() {
         const consistency = computeStreak(daily);
         const currentStreak = consistency.streak;
         const missedDays = await fetchMissedDays();
+        const completion = await fetchProfileCompletion();
 
         renderRightWidget(counts, missedDays);
-        renderLeftWidget(consistency, currentStreak);
-
+        renderLeftWidget(consistency, currentStreak, completion);
     } catch (err) {
         console.error("❌ Widget init failed:", err);
     }
+
+
+
+
 }
 
+
+
+async function fetchProfileCompletion() {
+    try {
+        const res = await fetch("/api/profile-completion/");
+        return await res.json();
+    } catch (err) {
+        console.error("Completion fetch failed:", err);
+        return null;
+    }
+}
+
+function renderCompletionWidget(completion) {
+    if (!completion || completion.is_complete) return "";
+
+    return `
+        <div class="widget-box clickable-widget" id="profileCompletionWidget">
+            <h3>Profile Completion</h3>
+
+            <div class="widget-number">
+                ${completion.percent}%
+            </div>
+
+            <div class="widget-subtext">
+                Click to complete your profile
+            </div>
+        </div>
+    `;
+}
+
+
+
+function showCompletionActionPopup(completion) {
+    const popup = document.createElement("div");
+    popup.className = "completion-popup";
+
+    popup.innerHTML = `
+        <div class="completion-box">
+            <h2>Complete Your Profile</h2>
+
+            <p>
+                Improve your insights by completing your profile and goalsheet.
+            </p>
+
+            <div class="completion-actions">
+                <button id="goSettings">Go to Settings</button>
+                <button id="goGoalsheet">Go to Goalsheet</button>
+            </div>
+
+            <button id="closeCompletion">Close</button>
+        </div>
+    `;
+
+    document.body.appendChild(popup);
+
+    // Close
+    document.getElementById("closeCompletion").onclick = () => popup.remove();
+
+    // Navigation
+    document.getElementById("goSettings").onclick = () => {
+        window.location.href = "/settings/";
+    };
+
+    document.getElementById("goGoalsheet").onclick = () => {
+        window.location.href = "/goalsheet/";
+    };
+}
 // =============================
 // FETCH DATA
 // =============================
@@ -206,11 +277,13 @@ function renderRightWidget(counts, missedDays) {
 // RENDER LEFT WIDGET (STREAK)
 // =============================
 
-function renderLeftWidget(consistency, currentStreak) {
+function renderLeftWidget(consistency, currentStreak, completion) {
     const container = document.getElementById("left-widget");
     if (!container) return;
 
     container.innerHTML = `
+        ${renderCompletionWidget(completion)}
+
         <div class="widget-box consistency-box">
             <h3>Consistency</h3>
 
@@ -235,6 +308,13 @@ function renderLeftWidget(consistency, currentStreak) {
             </div>
         </div>
     `;
+    const widget = document.getElementById("profileCompletionWidget");
+
+    if (widget) {
+        widget.addEventListener("click", () => {
+            showCompletionActionPopup(completion);
+        });
+    }
 
     // ✅ FIX: set CSS vars AFTER render
     document.documentElement.style.setProperty("--consistency", consistency.percent || 0);

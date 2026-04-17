@@ -371,45 +371,77 @@ Schema:
 #DAILY REPORT
 #-----------------------------------
 
-def generate_daily_report(journal_text: str, analysis_json: dict):
+def generate_daily_report(journal_text: str, analysis_json: dict, month_context=None):
 
+    import json
+
+    # =========================================
+    # 🧠 SYSTEM PROMPT (UPGRADED)
+    # =========================================
     system_prompt = """
+You are a reflective journaling assistant.
 
-    You are a reflective journaling assistant.
+Write a short daily reflection report.
 
-    Write a short daily reflection report.
+IMPORTANT:
+- Use the provided MONTH CONTEXT only to understand short-term patterns.
+- Do NOT summarize the entire month.
+- Focus primarily on today's journal, but connect it with recent behavioral trends if relevant.
 
-    Include:
+Include:
 
-    Emotional tone
+1. Emotional tone
+2. Key insights
+3. Behavioral observations
+4. Reflection summary
 
-    Key insights
+If patterns are visible across recent days, briefly mention them.
+If no context is provided, focus only on today's journal.
+"""
 
-    Behavioral observations
+    # =========================================
+    # 🔥 CONTEXT BLOCK
+    # =========================================
+    context_block = ""
 
-    Reflection summary
-    """
+    if month_context:
+        context_block = f"""
+MONTH CONTEXT (recent entries):
+{json.dumps(month_context, indent=2)}
+"""
 
+    # =========================================
+    # 🤖 CLIENT
+    # =========================================
     client = Client(
-    host="https://ollama.com",
-    headers={'Authorization': f'Bearer {OLLAMA_API_KEY}'}
+        host="https://ollama.com",
+        headers={'Authorization': f'Bearer {OLLAMA_API_KEY}'}
     )
 
+    # =========================================
+    # 💬 MESSAGES
+    # =========================================
     messages = [
-    {"role": "system", "content": system_prompt.strip()},
-    {
-    "role": "user",
-    "content": f"""
-    Journal:
-    {journal_text}
+        {"role": "system", "content": system_prompt.strip()},
+        {
+            "role": "user",
+            "content": f"""
+Journal:
+{journal_text}
 
-    Analysis:
-    {json.dumps(analysis_json, indent=2)}
-    """
-    }
+Analysis:
+{json.dumps(analysis_json, indent=2)}
+
+{context_block}
+"""
+        }
     ]
 
+    # =========================================
+    # 🔄 STREAM RESPONSE
+    # =========================================
     response_text = ""
+
     for part in client.chat("gpt-oss:20b-cloud", messages=messages, stream=True):
         response_text += part.get("message", {}).get("content", "")
 

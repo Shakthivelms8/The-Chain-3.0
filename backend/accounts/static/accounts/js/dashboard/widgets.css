@@ -350,6 +350,105 @@
 }
 
 
+
+
+/* Make widget clickable */
+.clickable-widget {
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.clickable-widget:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 20px rgba(139,174,141,0.3);
+}
+
+/* Popup (reuse same style as reports) */
+.completion-popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 9999;
+}
+
+.completion-box {
+    background: linear-gradient(145deg, #111614, #0f1412);
+    padding: 30px 40px;
+    border-radius: 16px;
+    text-align: center;
+
+    box-shadow: 0 0 25px rgba(139,174,141,0.2);
+}
+
+.completion-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 15px 0;
+}
+
+.completion-actions button {
+    background: transparent;
+    border: 1px solid #8BAE8D;
+    color: #8BAE8D;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.completion-actions button:hover {
+    box-shadow: 0 0 10px rgba(139,174,141,0.4);
+}
+
+
+/* ============================= */
+/* CLOSE BUTTON (POPUP) */
+/* ============================= */
+
+#closeCompletion {
+    margin-top: 12px;
+
+    background: transparent;
+    border: 1px solid rgba(139,174,141,0.6);
+    color: #8BAE8D;
+
+    padding: 8px 18px;
+    border-radius: 8px;
+
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+
+    cursor: pointer;
+    transition: all 0.25s ease;
+
+    backdrop-filter: blur(4px);
+}
+
+/* Hover effect */
+#closeCompletion:hover {
+    color: #EAEAEA;
+    border-color: #8BAE8D;
+
+    box-shadow:
+        0 0 8px rgba(139,174,141,0.5),
+        0 0 18px rgba(139,174,141,0.2);
+
+    transform: translateY(-1px);
+}
+
+/* Click feedback */
+#closeCompletion:active {
+    transform: scale(0.96);
+    box-shadow: 0 0 6px rgba(139,174,141,0.3);
+}
+
+
 /* ============================= */
 /* MOBILE RESPONSIVE (WIDGETS) */
 /* ============================= */

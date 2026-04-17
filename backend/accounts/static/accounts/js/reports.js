@@ -267,6 +267,8 @@ function createReportTile(report) {
 
 document.addEventListener("DOMContentLoaded", () => {
 
+    checkProfileCompletionPopup();
+
     /* ============================= */
     /* TABS */
     /* ============================= */
@@ -437,4 +439,53 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 600);
 
     }, 300);
+
+
+
+    async function checkProfileCompletionPopup() {
+        try {
+            const res = await fetch("/api/profile-completion/");
+            const data = await res.json();
+
+            if (!data.is_complete) {
+                showCompletionPopup(data);
+            }
+
+        } catch (err) {
+            console.error("Popup check failed:", err);
+        }
+    }
+
+    function showCompletionPopup(data) {
+        const popup = document.createElement("div");
+        popup.className = "completion-popup";
+
+        let message = "Complete your profile information";
+
+        if (data.missing.goalsheet) {
+            message += " and update your goalsheet";
+        }
+
+        popup.innerHTML = `
+            <div class="completion-box">
+                <h2>Complete Your Profile</h2>
+
+                <p>
+                    For better insights, please ${message}.
+                </p>
+
+                <div class="completion-progress">
+                    ${data.percent}% complete
+                </div>
+
+                <button id="closeCompletion">Close</button>
+            </div>
+        `;
+
+        document.body.appendChild(popup);
+
+        document.getElementById("closeCompletion").onclick = () => {
+            popup.remove();
+        };
+    }
 });

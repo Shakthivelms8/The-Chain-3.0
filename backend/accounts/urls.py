@@ -62,6 +62,7 @@ urlpatterns = [
     path('api/download-blogs/', views.download_bulk_blogs_pdf),
     path("api/send-otp/", views.send_otp),
     path("api/verify-otp/", views.verify_otp),
+    path("api/profile-completion/", views.profile_completion_status),
     
 
 
