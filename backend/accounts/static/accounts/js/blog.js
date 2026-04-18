@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const card = blogCard.querySelector(".blog-card");
             card.addEventListener("click", (e) => {
                 if (e.target.closest(".menu-wrapper")) return;
-                openModal(title, fileUrl, blog.images || [], blogId);
+                openModal(title, null, blog.images || [], blogId, blog.date);
             });
 
             // =========================
@@ -349,56 +349,47 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     });
     // Open modal function
-    async function openModal(title, fileUrl, images = [], blogId) {
+    async function openModal(title, fileUrl, images = [], blogId, date) {
         modalTitle.textContent = title;
-        // Attach actions dynamically (per blog)
+
+        // Attach actions
         downloadBtn.onclick = () => {
             window.open(`/api/download-blog/${blogId}/`, "_blank");
         };
 
-        publishBtn.onclick = () => {
-            // disabled
-        };
+        publishBtn.onclick = () => {};
 
-        // Clear previous content
-        modalText.innerHTML = "Fetching preview...";
+        modalText.innerHTML = "Fetching journal...";
 
         let journalText = "";
 
-        // Fetch journal text file
-        if (fileUrl && fileUrl !== "#") {
-            try {
-                const res = await fetch(fileUrl);
-                if (res.ok) {
-                    journalText = await res.text();
-                } else {
-                    journalText = "(Unable to load content)";
-                }
-            } catch (err) {
-                console.error(err);
-                journalText = "(Error loading content)";
-            }
-        } else {
-            journalText = "(No content available)";
+        try {
+            // 🔥 FIX: call API instead of file
+            const res = await fetch(`/api/get-journal-by-date/?date=${date}`);
+            const data = await res.json();
+
+            journalText = data.text || "(No content available)";
+
+        } catch (err) {
+            console.error("❌ Failed to fetch journal:", err);
+            journalText = "(Error loading content)";
         }
 
-        // Clear loading message
         modalText.innerHTML = "";
 
-        // ---------- TEXT BLOCK ----------
+        // ---------- TEXT ----------
         const textBlock = document.createElement("div");
         textBlock.style.whiteSpace = "pre-wrap";
         textBlock.style.marginBottom = "20px";
         textBlock.style.fontFamily = "Inter, sans-serif";
-        textBlock.style.color = "#333333";
+        textBlock.style.color = "#333";
         textBlock.style.lineHeight = "1.7";
-        textBlock.textContent = journalText || "(Empty entry)";
+        textBlock.textContent = journalText;
+
         modalText.appendChild(textBlock);
 
-        // ---------- IMAGE BLOCK ----------
-        // ---------- IMAGE BLOCK ----------
+        // ---------- IMAGES ----------
         if (images && images.length > 0) {
-
             const imageContainer = document.createElement("div");
             imageContainer.className = "modal-image-grid";
 
@@ -417,7 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         modalOverlay.style.display = "flex";
-        lockScroll();   // 🔥 ADD THIS
+        lockScroll();
     }
 
 

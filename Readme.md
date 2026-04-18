@@ -104,14 +104,14 @@ Each month, the AI analyzes the user's journal entries and generates a personali
 - Emotional trends  
 - Progress toward goals  
 - Areas of personal improvement  
+- Behaviour pattern analysis based effective insights with reliable frameworks  
 
-Users can use these reports to:
+In addition to monthly reports, The-Chain also generates:
 
-- Reflect on their personal growth  
-- Track progress toward their goals  
-- Understand recurring patterns in their thoughts and actions  
+- Daily reports for better clarity  
+- Memory for the application to know you better  
 
----
+This layered intelligence system helps users not only reflect on the past but also understand evolving patterns in their behavior over time.
 
 # Future Plans
 
@@ -223,15 +223,16 @@ The backend is powered by the **Django Web Framework**, which provides:
 
 # AI Processing Layer
 
-The AI functionality of **The-Chain** is handled by a dedicated processing module.
+The AI functionality of **The-Chain** is handled by a dedicated processing modules.
 
 | File | Purpose |
 |-----|-----|
 | `llm_processor.py` | Handles communication with the language model used in The-Chain. It processes journal entries, performs AI-powered text rephrasing, and structures goalsheet data for future report generation. |
-
-This module acts as the **AI interface layer** between the journaling system and the language model.
-
----
+| `behaviour_engine.py` | Performs behaviour pattern analysis using structured frameworks to generate reliable insights from user data. |
+| `memory_engine.py` | Builds contextual memory for each user, allowing the system to understand patterns and improve long-term insights. |
+| `normalize.py` | Normalizes and compiles journal data into structured formats for downstream processing. |
+| `profiletracker.py` | Tracks changes in user personal information over time to enhance contextual understanding. |
+| `security.py` | Handles encryption and decryption of sensitive data ensuring secure storage and controlled access. |
 
 # Frontend
 
@@ -357,6 +358,28 @@ media/
 
 
 ---
+
+
+# Security
+
+The-Chain implements strong data protection practices to ensure user privacy.
+
+## Encryption at Rest
+
+All sensitive user-generated content, including:
+
+- Journal entries  
+- AI-generated reports  
+
+is encrypted before being stored on disk.
+
+Data is only decrypted when required for:
+
+- Display in the user interface  
+- Generating reports and insights  
+- Download and export functionality  
+
+This ensures that stored data remains protected and inaccessible in its raw form.
 
 # Containerization
 

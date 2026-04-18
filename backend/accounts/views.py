@@ -37,6 +37,7 @@ from .account_cleanup import (
     generate_user_pdf,
     delete_user_data
 )
+from accounts.security import encrypt_text, safe_decrypt
 
 # 🔹 Google Auth
 from google.oauth2 import id_token
@@ -540,7 +541,8 @@ def save_journal(request):
 
     # ---------- SAVE TEXT ----------
     filename = f"journal_{request.user.username}_{today.strftime('%Y%m%d')}.txt"
-    file_content = ContentFile(text.encode("utf-8"))
+    encrypted = encrypt_text(text)
+    file_content = ContentFile(encrypted)
 
     if blog.content_file:
         blog.content_file.delete(save=False)
@@ -569,37 +571,48 @@ def get_blogs(request):
     blogs = Blog.objects.filter(user=user_profile).order_by("-created_at")
 
     data = []
+
     for blog in blogs:
         preview_text = "(Preview unavailable)"
 
-        # 🔥 CHANGE 1: Ensure file exists before trying to read it
         if blog.content_file and blog.content_file.name:
             try:
-                # 🔥 CHANGE 2: Check if file physically exists on disk
                 if not os.path.exists(blog.content_file.path):
-                    continue  # Skip this blog if file is missing
+                    print("⚠️ Missing file:", blog.content_file.path)
+                    continue
 
                 file_path = blog.content_file.path
-                with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                    preview_text = f.read(200).replace("\n", " ")
+
+                with open(file_path, "rb") as f:
+                    raw = f.read()
+
+                text = safe_decrypt(raw)
+
+                # 🔥 fallback safety (handles edge cases)
+                if not text or not text.strip():
+                    try:
+                        text = raw.decode("utf-8", errors="ignore")
+                    except Exception as e:
+                        print("❌ Decode fallback failed:", e)
+                        continue
+
+                preview_text = text[:200].replace("\n", " ")
 
             except Exception as e:
                 print(f"[ERROR] Unable to read file preview for {blog.title}: {e}")
-                continue  # Skip corrupted entries safely
+                continue
 
         else:
-            continue  # 🔥 CHANGE 3: Skip if no file attached at all
+            continue
 
-        # Get first image (if exists)
         image_urls = [img.image.url for img in blog.images.all()]
 
         data.append({
             "id": blog.id,
             "title": blog.title,
             "date": blog.created_at.strftime("%Y-%m-%d"),
-            "url": blog.content_file.url if blog.content_file else "",
             "preview": preview_text,
-            "images": image_urls,   # <-- send list now
+            "images": image_urls,
         })
 
     return JsonResponse({"blogs": data})
@@ -648,19 +661,33 @@ def delete_journal_image(request):
 def get_today_journal(request):
     user_profile = UserProfile.objects.get(user=request.user)
     today = timezone.localdate()
+
     is_locked = Report.objects.filter(
         user=user_profile,
         report_type="daily",
         reference_date=today
     ).exists()
-    today = timezone.localdate()
+
     blog = Blog.objects.filter(user=user_profile, created_at__date=today).first()
 
     if blog:
+        content = ""
+
         try:
-            with blog.content_file.open("r") as f:
-                content = f.read()
-        except:
+            if blog.content_file and blog.content_file.name:
+                with blog.content_file.open("rb") as f:   # ✅ FIXED
+                    raw = f.read()
+                    content = safe_decrypt(raw)
+
+                # 🔥 fallback safety
+                if not content or not content.strip():
+                    try:
+                        content = raw.decode("utf-8", errors="ignore")
+                    except:
+                        content = ""
+
+        except Exception as e:
+            print("❌ Error reading today's journal:", e)
             content = ""
 
         image_urls = [img.image.url for img in blog.images.all()]
@@ -671,7 +698,7 @@ def get_today_journal(request):
             "is_locked": is_locked
         })
 
-    return JsonResponse({"text": "", "images": []})
+    return JsonResponse({"text": "", "images": [], "is_locked": is_locked})
 
     
 @login_required(login_url='/signin/')
@@ -902,9 +929,10 @@ def get_daily_reports(request):
 
     for report in reports:
 
-        # 🔥 FIX: absolute path inside Docker
-# 🔥 CORRECT PATH
-        full_path = os.path.join(settings.MEDIA_ROOT, report.file_path.replace("media/", ""))
+        full_path = os.path.join(
+            settings.MEDIA_ROOT,
+            report.file_path.replace("media/", "")
+        )
 
         print("📂 Checking daily:", full_path)
 
@@ -913,8 +941,15 @@ def get_daily_reports(request):
             continue
 
         try:
-            with open(full_path, "r", encoding="utf-8") as f:
-                content = f.read()
+            # 🔥 FIX: binary read
+            with open(full_path, "rb") as f:
+                raw = f.read()
+                content = safe_decrypt(raw)
+
+            # 🔥 fallback (old reports)
+            if not content or not content.strip():
+                content = raw.decode("utf-8", errors="ignore")
+
         except Exception as e:
             print("❌ Error reading file:", e)
             continue
@@ -945,14 +980,28 @@ def get_monthly_reports(request):
     response_data = []
 
     for report in reports:
+        full_text = ""
+
         try:
-            full_path = os.path.join(settings.MEDIA_ROOT, report.file_path.replace("media/", ""))
+            full_path = os.path.join(
+                settings.MEDIA_ROOT,
+                report.file_path.replace("media/", "")
+            )
+
             if not os.path.exists(full_path):
                 full_text = "Missing report file."
             else:
-                with open(full_path, "r", encoding="utf-8") as f:
-                    full_text = f.read()
-        except:
+                # 🔥 FIX: binary read + decrypt
+                with open(full_path, "rb") as f:
+                    raw = f.read()
+                    full_text = safe_decrypt(raw)
+
+                # 🔥 fallback
+                if not full_text or not full_text.strip():
+                    full_text = raw.decode("utf-8", errors="ignore")
+
+        except Exception as e:
+            print("❌ Monthly read error:", e)
             full_text = "Error loading report."
 
         response_data.append({
@@ -1092,7 +1141,6 @@ def process_journal_and_generate_report(user_profile, journal_text):
 
             month_context = monthly_data.get("entries", [])
 
-            # ✅ SAFETY LIMIT (prevents prompt overload)
             if month_context:
                 month_context = month_context[-10:]
 
@@ -1101,7 +1149,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
             month_context = None
 
     # =========================================
-    # 🧠 LLM PROCESSING (WITH CONTEXT)
+    # 🧠 LLM PROCESSING
     # =========================================
     try:
         analysis = analyze_journal_entry(journal_text)
@@ -1109,7 +1157,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
         report_text = generate_daily_report(
             journal_text,
             analysis,
-            month_context   # 🔥 NEW
+            month_context
         )
 
     except Exception as e:
@@ -1117,15 +1165,22 @@ def process_journal_and_generate_report(user_profile, journal_text):
         return None
 
     # =========================================
-    # 📄 SAVE DAILY TEXT REPORT
+    # 🔒 SAVE DAILY TEXT REPORT (ENCRYPTED)
     # =========================================
     daily_file_path = os.path.join(daily_dir, f"{today_str}.txt")
 
-    with open(daily_file_path, "w", encoding="utf-8") as f:
-        f.write(report_text)
+    try:
+        encrypted = encrypt_text(report_text)
+
+        with open(daily_file_path, "wb") as f:   # 🔥 IMPORTANT: binary mode
+            f.write(encrypted)
+
+    except Exception as e:
+        print("❌ Failed to encrypt/save report:", e)
+        return None
 
     # =========================================
-    # 🧾 SAVE DAILY JSON
+    # 🧾 SAVE DAILY JSON (NOT ENCRYPTED)
     # =========================================
     daily_json_path = os.path.join(daily_json_dir, f"{today_str}.json")
 
@@ -1136,7 +1191,7 @@ def process_journal_and_generate_report(user_profile, journal_text):
         }, f, indent=2)
 
     # =========================================
-    # 🔥 UPDATE MONTHLY JSON (MASTER FILE)
+    # 🔥 UPDATE MONTHLY JSON
     # =========================================
     try:
         if os.path.exists(monthly_json_path):
@@ -1156,7 +1211,6 @@ def process_journal_and_generate_report(user_profile, journal_text):
                 "analysis": analysis
             })
 
-            # 🔥 SORT (VERY IMPORTANT)
             monthly_data["entries"] = sorted(
                 monthly_data["entries"],
                 key=lambda x: x["date"]
@@ -1283,7 +1337,8 @@ def save_journal_for_date(request):
     # 📄 SAVE TEXT
     # =========================================
     filename = f"journal_{request.user.username}_{entry_date.strftime('%Y%m%d')}.txt"
-    file_content = ContentFile(text.encode("utf-8"))
+    encrypted = encrypt_text(text)
+    file_content = ContentFile(encrypted)
 
     if blog.content_file:
         blog.content_file.delete(save=False)
@@ -1318,10 +1373,8 @@ def get_journal_by_date(request):
     except:
         return JsonResponse({"error": "Invalid date"}, status=400)
 
-    # ✅ DEFINE THIS EARLY (FIX)
     user_profile = UserProfile.objects.get(user=request.user)
 
-    # 🔒 LOCK CHECK
     today = timezone.localdate()
 
     report_exists = Report.objects.filter(
@@ -1332,9 +1385,6 @@ def get_journal_by_date(request):
 
     is_locked = report_exists and entry_date < today
 
-    # =========================================
-    # FETCH BLOG
-    # =========================================
     blog = Blog.objects.filter(
         user=user_profile,
         created_at__date=entry_date
@@ -1347,13 +1397,27 @@ def get_journal_by_date(request):
             "is_locked": is_locked
         })
 
-    # READ TEXT
     content = ""
-    if blog.content_file:
-        with blog.content_file.open("r") as f:
-            content = f.read()
 
-    # GET IMAGES
+    if blog.content_file and blog.content_file.name:
+        try:
+            with blog.content_file.open("rb") as f:   # ✅ FIXED
+                raw = f.read()
+                print("RAW SAMPLE:", raw[:50])
+                content = safe_decrypt(raw)
+                print("DECRYPTED:", content[:50] if content else "EMPTY")
+
+            # 🔥 fallback safety
+            if not content or not content.strip():
+                try:
+                    content = raw.decode("utf-8", errors="ignore")
+                except:
+                    content = ""
+
+        except Exception as e:
+            print("❌ Error reading journal by date:", e)
+            content = ""
+
     images = JournalImage.objects.filter(blog=blog)
     image_urls = [img.image.url for img in images]
 
@@ -1362,7 +1426,6 @@ def get_journal_by_date(request):
         "images": image_urls,
         "is_locked": is_locked
     })
-
 
 @login_required
 def get_missed_days(request):
@@ -1465,7 +1528,6 @@ def download_blog_pdf(request, blog_id):
     try:
         blog = Blog.objects.get(id=blog_id, user=request.user.profile)
 
-        # Read journal content
         if not blog.content_file:
             return HttpResponse("No content found", status=404)
 
@@ -1473,34 +1535,35 @@ def download_blog_pdf(request, blog_id):
         if not os.path.exists(file_path):
             return HttpResponse("File missing", status=404)
 
-        with open(file_path, "r", encoding="utf-8") as f:
-            content = f.read()
+        # 🔥 FIX: binary read + decrypt
+        with open(file_path, "rb") as f:
+            raw = f.read()
+            content = safe_decrypt(raw)
 
-        # User name
+        # fallback safety
+        if not content or not content.strip():
+            content = raw.decode("utf-8", errors="ignore")
+
         user_name = request.user.profile.full_name or request.user.username
 
-        # Create PDF
         buffer = BytesIO()
         doc = SimpleDocTemplate(buffer)
 
         styles = getSampleStyleSheet()
         elements = []
 
-        # 🔥 First Page Title
         elements.append(Paragraph(f"{user_name}'s Journal", styles['Title']))
         elements.append(Spacer(1, 20))
         elements.append(PageBreak())
 
-        # 🔥 Journal Title
         elements.append(Paragraph(blog.title or "Untitled Journal", styles['Heading2']))
         elements.append(Spacer(1, 12))
 
-        # 🔥 Content
         for line in content.split("\n"):
             elements.append(Paragraph(line, styles['Normal']))
             elements.append(Spacer(1, 8))
 
-        # 🔥 IMAGE BLOCK
+        # Images
         if blog.images.exists():
             elements.append(Spacer(1, 20))
             elements.append(Paragraph("Images", styles['Heading3']))
@@ -1508,31 +1571,23 @@ def download_blog_pdf(request, blog_id):
 
             for img in blog.images.all():
                 try:
-                    img_path = img.image.path
+                    if os.path.exists(img.image.path):
+                        image = Image(img.image.path)
+                        max_width = 400
+                        image.drawWidth = max_width
+                        image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
 
-                    if not os.path.exists(img_path):
-                        continue
-
-                    image = Image(img_path)
-
-                    # 🔥 Maintain aspect ratio
-                    max_width = 400
-                    image.drawWidth = max_width
-                    image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
-
-                    elements.append(image)
-                    elements.append(Spacer(1, 15))
-
-                except Exception as e:
-                    print(f"[ERROR] Image load failed: {e}")
+                        elements.append(image)
+                        elements.append(Spacer(1, 15))
+                except:
                     continue
 
         doc.build(elements)
         buffer.seek(0)
 
-        # 🔥 File name with username
         filename = f"{user_name}_journal.pdf"
 
+        # 🔥 FIX: return PDF
         return FileResponse(buffer, as_attachment=True, filename=filename)
 
     except Blog.DoesNotExist:
@@ -1547,11 +1602,10 @@ def download_bulk_blogs_pdf(request):
     month = request.GET.get("month")
     year = request.GET.get("year")
 
-    # 🔥 FILTER LOGIC
     if download_type == "month" and month and year:
         blogs = blogs.filter(
             created_at__year=year,
-            created_at__month=int(month) + 1  # JS month is 0-based
+            created_at__month=int(month) + 1
         )
 
     elif download_type == "year" and year:
@@ -1562,7 +1616,6 @@ def download_bulk_blogs_pdf(request):
     if not blogs.exists():
         return HttpResponse("No journals found", status=404)
 
-    # 🔥 PDF SETUP
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer)
     styles = getSampleStyleSheet()
@@ -1570,25 +1623,27 @@ def download_bulk_blogs_pdf(request):
 
     user_name = request.user.profile.full_name or request.user.username
 
-    # 🔥 FIRST PAGE
     elements.append(Paragraph(f"{user_name}'s Journal Archive", styles['Title']))
     elements.append(Spacer(1, 20))
     elements.append(PageBreak())
 
-    # 🔥 LOOP BLOGS
     for blog in blogs:
-        # Title
         elements.append(Paragraph(blog.title or "Untitled", styles['Heading2']))
         elements.append(Spacer(1, 10))
 
-        # Read content
+        content = "(No content)"
+
         try:
             if blog.content_file and os.path.exists(blog.content_file.path):
-                with open(blog.content_file.path, "r", encoding="utf-8") as f:
-                    content = f.read()
-            else:
-                content = "(No content)"
-        except:
+                with open(blog.content_file.path, "rb") as f:
+                    raw = f.read()
+                    content = safe_decrypt(raw)
+
+                if not content or not content.strip():
+                    content = raw.decode("utf-8", errors="ignore")
+
+        except Exception as e:
+            print("❌ Error reading blog:", e)
             content = "(Error reading content)"
 
         for line in content.split("\n"):

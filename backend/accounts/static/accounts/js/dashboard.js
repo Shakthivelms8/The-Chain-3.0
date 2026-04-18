@@ -629,7 +629,7 @@ startJournalingBtn?.addEventListener("click", async () => {
                     originalText = journalTextArea.value;
                     journalTextArea.value = data.rephrased || "";
                     undoBtn.style.display = "inline-block";
-                    statusMsg.textContent = "Rephrased successfully.";
+                    statusMsg.textContent = "Rephrased successfully. Please review before saving";
                 } else {
                     statusMsg.textContent = "Error: Failed to rephrase.";
                 }

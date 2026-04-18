@@ -13,6 +13,8 @@ from accounts.views import (
 from accounts.normalize_journals import build_compiled_month
 from accounts.behaviour_engine import run_behavior_engine
 from accounts.memory_engine import run_memory_engine
+from accounts.security import safe_decrypt, encrypt_text
+
 
 
 class Command(BaseCommand):
@@ -69,8 +71,16 @@ class Command(BaseCommand):
 
                     if journal:
                         try:
-                            with journal.content_file.open("r") as f:
-                                journal_text = f.read()
+                            with journal.content_file.open("rb") as f:
+                                raw = f.read()
+                                journal_text = safe_decrypt(raw)
+
+                            # 🔥 fallback safety
+                            if not journal_text or not journal_text.strip():
+                                try:
+                                    journal_text = raw.decode("utf-8", errors="ignore")
+                                except:
+                                    journal_text = ""
 
                             if isinstance(journal_text, bytes):
                                 journal_text = journal_text.decode("utf-8")
@@ -201,8 +211,10 @@ class Command(BaseCommand):
 
                             monthly_file_path = os.path.join(monthly_dir, f"{month_id}.txt")
 
-                            with open(monthly_file_path, "w", encoding="utf-8") as f:
-                                f.write(monthly_text)
+                            encrypted = encrypt_text(monthly_text)
+
+                            with open(monthly_file_path, "wb") as f:
+                                f.write(encrypted)
 
                             Report.objects.create(
                                 user=user,

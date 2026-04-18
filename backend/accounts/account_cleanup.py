@@ -7,6 +7,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet
 
 from .models import Blog, Report
+from accounts.security import safe_decrypt   # 🔥 IMPORTANT
 
 
 # -----------------------------------
@@ -72,29 +73,39 @@ def generate_user_pdf(data):
         content.append(Spacer(1, 10))
 
         try:
-            with data["goalsheet"].open("r") as f:
-                text = f.read()
+            with data["goalsheet"].open("rb") as f:
+                raw = f.read()
+
+            text = raw.decode("utf-8", errors="ignore")
 
             for line in text.split("\n"):
                 content.append(Paragraph(line, styles["Normal"]))
-        except:
+
+        except Exception as e:
+            print("Goalsheet read error:", e)
             content.append(Paragraph("Error reading goalsheet", styles["Normal"]))
 
         content.append(PageBreak())
 
     # ----------------------------
-    # 📓 JOURNALS
+    # 📓 JOURNALS (DECRYPTED)
     # ----------------------------
     content.append(Paragraph("Journals", styles["Heading2"]))
     content.append(Spacer(1, 10))
 
     for blog in data["blogs"]:
         try:
-            if blog.content_file:
-                with blog.content_file.open("r") as f:
-                    text = f.read()
+            if blog.content_file and os.path.exists(blog.content_file.path):
 
-                content.append(Paragraph(f"{blog.created_at}", styles["Heading3"]))
+                with blog.content_file.open("rb") as f:
+                    raw = f.read()
+                    text = safe_decrypt(raw)
+
+                # 🔥 fallback safety
+                if not text or not text.strip():
+                    text = raw.decode("utf-8", errors="ignore")
+
+                content.append(Paragraph(str(blog.created_at), styles["Heading3"]))
                 content.append(Spacer(1, 8))
 
                 for line in text.split("\n"):
@@ -109,7 +120,7 @@ def generate_user_pdf(data):
     content.append(PageBreak())
 
     # ----------------------------
-    # 📊 REPORTS
+    # 📊 REPORTS (READY FOR FUTURE ENCRYPTION)
     # ----------------------------
     content.append(Paragraph("Reports", styles["Heading2"]))
     content.append(Spacer(1, 10))
@@ -117,8 +128,14 @@ def generate_user_pdf(data):
     for report in data["reports"]:
         try:
             if os.path.exists(report.file_path):
-                with open(report.file_path, "r") as f:
-                    text = f.read()
+
+                with open(report.file_path, "rb") as f:
+                    raw = f.read()
+                    text = safe_decrypt(raw)
+
+                # 🔥 fallback (old reports not encrypted)
+                if not text or not text.strip():
+                    text = raw.decode("utf-8", errors="ignore")
 
                 content.append(Paragraph(str(report.reference_date), styles["Heading3"]))
                 content.append(Spacer(1, 8))
@@ -137,6 +154,7 @@ def generate_user_pdf(data):
     # ----------------------------
     doc.build(content)
     buffer.seek(0)
+
     pdf = buffer.read()
     buffer.close()
 
@@ -157,13 +175,11 @@ def delete_user_data(data):
         # ----------------------------
         for blog in data["blogs"]:
             try:
-                # Journal file
                 if blog.content_file:
                     path = blog.content_file.path
                     if os.path.exists(path):
                         os.remove(path)
 
-                # Journal images
                 for img in blog.images.all():
                     if img.image:
                         img_path = img.image.path
@@ -216,7 +232,7 @@ def delete_user_data(data):
             print("Goalsheet delete error:", e)
 
         # ----------------------------
-        # 🧹 OPTIONAL: DELETE USER REPORT FOLDER
+        # 🧹 DELETE REPORT FOLDER
         # ----------------------------
         try:
             report_folder = os.path.join("media/reports", str(user.id))
@@ -226,6 +242,6 @@ def delete_user_data(data):
             print("Report folder delete error:", e)
 
         # ----------------------------
-        # 🧨 FINAL DELETE (CASCADE)
+        # 🧨 FINAL DELETE
         # ----------------------------
         user.delete()
