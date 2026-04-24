@@ -434,7 +434,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const month = document.getElementById("monthSelect").value;
         const year = document.getElementById("yearSelect").value;
 
-        console.log("DOWNLOAD TYPE:", type); // 🔥 DEBUG
+        //console.log("DOWNLOAD TYPE:", type); // 🔥 DEBUG
 
         window.location.href = `/api/download-blogs/?type=${type}&month=${month}&year=${year}`;
     });

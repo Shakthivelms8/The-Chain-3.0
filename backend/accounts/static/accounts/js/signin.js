@@ -28,7 +28,7 @@ window.handleGoogleSignIn = function(response) {
     if (googleProcessing) return;
     googleProcessing = true;
 
-    console.log("🔥 Google Sign-In callback triggered");
+    // console.log("🔥 Google Sign-In callback triggered");
 
     if (!response.credential) {
         console.error("❌ No credential received");
@@ -49,7 +49,7 @@ window.handleGoogleSignIn = function(response) {
     })
     .then(res => res.json())
     .then(data => {
-        console.log("✅ Backend:", data);
+        // console.log("✅ Backend:", data);
 
         if (data.status === "success") {
             window.location.href = data.redirect;
@@ -66,7 +66,7 @@ window.handleGoogleSignIn = function(response) {
 
 // Wait until the DOM is fully loaded
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("✅ Script Loaded Successfully");
+    // console.log("✅ Script Loaded Successfully");
 
 
     // Form elements
@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 🔹 Check email/username against Django API
     // 🔹 Check user availability by email OR username
     async function checkUserAvailability(userInput) {
-        console.log("Checking:", userInput);
+        // console.log("Checking:", userInput);
         try {
             let response, result;
 
@@ -147,7 +147,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Submit form
     signInForm.addEventListener("submit", async function (event) {
         event.preventDefault();
-        console.log("🔍 Form submission intercepted");
+        // console.log("🔍 Form submission intercepted");
 
         const user = usernameInput.value.trim();
         const password = passwordInput.value.trim();
@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 🔹 Verify password with Django
     async function checkPasswordValidity(user, password) {
-        console.log("🔑 Checking password for:", user);
+        // console.log("🔑 Checking password for:", user);
         try {
             const response = await fetch("/api/verify-password/", {
                 method: "POST",
@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             const result = await response.json();
-            console.log("🔍 Password verification result:", result);
+            // console.log("🔍 Password verification result:", result);
 
             if (result.valid) {
                 passwordMessage.textContent = "✅ Success!";
@@ -207,7 +207,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
 
                 const data = await userInfo.json();
-                console.log("🆔 User profile:", data);
+                // console.log("🆔 User profile:", data);
             } else {
                 passwordMessage.textContent = "❌ Invalid Username or Password";
                 passwordMessage.style.color = "red";

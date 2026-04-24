@@ -1,4 +1,6 @@
-import os
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
 import json
 from statistics import mean
 from datetime import datetime, timedelta
@@ -38,7 +40,7 @@ def detect_behavior_pattern(activity, avoidance):
 
 
 # =========================================
-# 🔥 PHASE CLASSIFICATION (NEW)
+# 🔥 PHASE CLASSIFICATION
 # =========================================
 def classify_phase(phase_entries):
 
@@ -122,7 +124,7 @@ def detect_phases(entries):
 
 
 # =========================================
-# 🔁 TRANSFORMATION ANALYSIS (NEW)
+# 🔁 TRANSFORMATION ANALYSIS (S3 SAFE)
 # =========================================
 def get_previous_month(month_id):
     dt = datetime.strptime(month_id + "-01", "%Y-%m-%d")
@@ -134,31 +136,18 @@ def analyze_transformation(user_id, month_id, current_insight, compiled):
 
     prev_month = get_previous_month(month_id)
 
-    base_path = os.path.join("media/reports", str(user_id))
+    base_path = f"reports/{user_id}"
 
-    prev_compiled_path = os.path.join(
-        base_path,
-        prev_month[:4],
-        prev_month,
-        "compiled",
-        f"{prev_month}.json"
-    )
+    prev_compiled_path = f"{base_path}/{prev_month[:4]}/{prev_month}/compiled/{prev_month}.json"
+    prev_insight_path = f"{base_path}/{prev_month[:4]}/{prev_month}/compiled/insight_{prev_month}.json"
 
-    prev_insight_path = os.path.join(
-        base_path,
-        prev_month[:4],
-        prev_month,
-        "compiled",
-        f"insight_{prev_month}.json"
-    )
-
-    if not os.path.exists(prev_compiled_path) or not os.path.exists(prev_insight_path):
+    if not default_storage.exists(prev_compiled_path) or not default_storage.exists(prev_insight_path):
         return {}
 
-    with open(prev_compiled_path) as f:
+    with default_storage.open(prev_compiled_path, "r") as f:
         prev_compiled = json.load(f)
 
-    with open(prev_insight_path) as f:
+    with default_storage.open(prev_insight_path, "r") as f:
         prev_insight = json.load(f)
 
     curr_avg = compiled.get("aggregates", {})
@@ -188,25 +177,20 @@ def analyze_transformation(user_id, month_id, current_insight, compiled):
 
 
 # =========================================
-# 🚀 MAIN ENGINE
+# 🚀 MAIN ENGINE (S3 SAFE)
 # =========================================
 def run_behavior_engine(user_id, month_id):
 
-    base_path = os.path.join(
-        "media/reports",
-        str(user_id),
-        month_id[:4],
-        month_id
-    )
+    base_path = f"reports/{user_id}/{month_id[:4]}/{month_id}"
 
-    compiled_file = os.path.join(base_path, "compiled", f"{month_id}.json")
-    insight_file = os.path.join(base_path, "compiled", f"insight_{month_id}.json")
+    compiled_file = f"{base_path}/compiled/{month_id}.json"
+    insight_file = f"{base_path}/compiled/insight_{month_id}.json"
 
-    if not os.path.exists(compiled_file):
+    if not default_storage.exists(compiled_file):
         print("⚠️ No compiled file")
         return None
 
-    with open(compiled_file, "r") as f:
+    with default_storage.open(compiled_file, "r") as f:
         compiled = json.load(f)
 
     entries = compiled.get("entries", [])
@@ -224,29 +208,26 @@ def run_behavior_engine(user_id, month_id):
 
     insight = {
         "month": month_id,
-
         "trends": {
             "emotional_trend": compute_trend(valence),
             "energy_trend": compute_trend(energy)
         },
-
         "patterns": {
             "dominant_behavior": dominant
         },
-
         "stability": {
             "volatility_score": compute_volatility(valence)
         },
-
         "phases": detect_phases(entries)
     }
 
-    # 🔥 ADD TRANSFORMATION
     transformation = analyze_transformation(user_id, month_id, insight, compiled)
     insight["transformation"] = transformation
 
-    with open(insight_file, "w") as f:
-        json.dump(insight, f, indent=2)
+    default_storage.save(
+        insight_file,
+        ContentFile(json.dumps(insight, indent=2))
+    )
 
     print(f"🔥 Insight generated → {insight_file}")
 

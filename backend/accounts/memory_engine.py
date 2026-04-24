@@ -1,4 +1,6 @@
-import os
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
 import json
 import re
 from datetime import datetime
@@ -22,38 +24,38 @@ def init_memory():
 
 
 # -----------------------------------------
-# 📂 LOAD / SAVE
+# 📂 LOAD / SAVE (S3 SAFE)
 # -----------------------------------------
 def load_memory(path):
-    if not os.path.exists(path):
+    if not default_storage.exists(path):
         return init_memory()
-    with open(path, "r") as f:
+
+    with default_storage.open(path, "r") as f:
         return json.load(f)
 
 
 def save_memory(memory, path):
-    with open(path, "w") as f:
-        json.dump(memory, f, indent=2)
+    default_storage.save(
+        path,
+        ContentFile(json.dumps(memory, indent=2))
+    )
 
 
 # -----------------------------------------
-# 🧠 SAFE JSON EXTRACTION (🔥 KEY FIX)
+# 🧠 SAFE JSON EXTRACTION
 # -----------------------------------------
 def extract_json_safe(text):
     text = text.strip()
 
-    # remove markdown ```json
     if text.startswith("```"):
         text = re.sub(r"^```[a-zA-Z]*", "", text)
         text = text.rstrip("```").strip()
 
-    # try direct parse
     try:
         return json.loads(text)
     except:
         pass
 
-    # fallback: extract JSON block
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if match:
         try:
@@ -150,7 +152,6 @@ def update_list(existing_list, new_items, month):
                 "last_seen": month
             })
 
-    # decay old memory
     for e in existing_list:
         if e["last_seen"] != month:
             e["confidence"] = max(0.1, e["confidence"] - 0.05)
@@ -170,31 +171,27 @@ def merge_memory(memory, extracted, month):
 
 
 # -----------------------------------------
-# 🚀 MAIN ENGINE
+# 🚀 MAIN ENGINE (S3 SAFE)
 # -----------------------------------------
 def run_memory_engine(user_id, month_id):
 
-    base_path = os.path.join("media/reports", str(user_id))
-    memory_path = os.path.join(base_path, "memory.json")
+    base_path = f"reports/{user_id}"
+    memory_path = f"{base_path}/memory.json"
 
-    month_path = os.path.join(
-        base_path,
-        month_id[:4],
-        month_id
-    )
+    month_path = f"{base_path}/{month_id[:4]}/{month_id}"
 
-    insight_file = os.path.join(month_path, "compiled", f"insight_{month_id}.json")
-    processed_file = os.path.join(month_path, "processed", f"{month_id}.json")
+    insight_file = f"{month_path}/compiled/insight_{month_id}.json"
+    processed_file = f"{month_path}/processed/{month_id}.json"
 
-    if not os.path.exists(insight_file):
+    if not default_storage.exists(insight_file):
         print("⚠️ No insight file → skipping memory")
         return None
 
-    with open(insight_file, "r") as f:
+    with default_storage.open(insight_file, "r") as f:
         insight = json.load(f)
 
-    if os.path.exists(processed_file):
-        with open(processed_file, "r") as f:
+    if default_storage.exists(processed_file):
+        with default_storage.open(processed_file, "r") as f:
             processed = json.load(f)
     else:
         processed = {}

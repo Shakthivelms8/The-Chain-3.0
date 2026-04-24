@@ -1,13 +1,15 @@
-import os
-import io
-import shutil
-
 from django.db import transaction
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
+import io
+import json
+
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet
 
 from .models import Blog, Report
-from accounts.security import safe_decrypt   # 🔥 IMPORTANT
+from accounts.security import safe_decrypt
 
 
 # -----------------------------------
@@ -88,20 +90,18 @@ def generate_user_pdf(data):
         content.append(PageBreak())
 
     # ----------------------------
-    # 📓 JOURNALS (DECRYPTED)
+    # 📓 JOURNALS (S3 SAFE)
     # ----------------------------
     content.append(Paragraph("Journals", styles["Heading2"]))
     content.append(Spacer(1, 10))
 
     for blog in data["blogs"]:
         try:
-            if blog.content_file and os.path.exists(blog.content_file.path):
-
+            if blog.content_file:
                 with blog.content_file.open("rb") as f:
                     raw = f.read()
                     text = safe_decrypt(raw)
 
-                # 🔥 fallback safety
                 if not text or not text.strip():
                     text = raw.decode("utf-8", errors="ignore")
 
@@ -120,20 +120,23 @@ def generate_user_pdf(data):
     content.append(PageBreak())
 
     # ----------------------------
-    # 📊 REPORTS (READY FOR FUTURE ENCRYPTION)
+    # 📊 REPORTS (S3 SAFE)
     # ----------------------------
     content.append(Paragraph("Reports", styles["Heading2"]))
     content.append(Spacer(1, 10))
 
     for report in data["reports"]:
         try:
-            if os.path.exists(report.file_path):
+            file_path = report.file_path
 
-                with open(report.file_path, "rb") as f:
+            if file_path.startswith("media/"):
+                file_path = file_path[6:]
+
+            if default_storage.exists(file_path):
+                with default_storage.open(file_path, "rb") as f:
                     raw = f.read()
                     text = safe_decrypt(raw)
 
-                # 🔥 fallback (old reports not encrypted)
                 if not text or not text.strip():
                     text = raw.decode("utf-8", errors="ignore")
 
@@ -149,9 +152,6 @@ def generate_user_pdf(data):
             print("Report read error:", e)
             continue
 
-    # ----------------------------
-    # 🧾 BUILD PDF
-    # ----------------------------
     doc.build(content)
     buffer.seek(0)
 
@@ -162,7 +162,7 @@ def generate_user_pdf(data):
 
 
 # -----------------------------------
-# 🗑️ 3. DELETE USER DATA (ZERO TRACE)
+# 🗑️ 3. DELETE USER DATA (S3 SAFE)
 # -----------------------------------
 def delete_user_data(data):
     user = data["user"]
@@ -171,20 +171,16 @@ def delete_user_data(data):
     with transaction.atomic():
 
         # ----------------------------
-        # 🗑️ BLOGS + JOURNAL FILES + IMAGES
+        # 🗑️ BLOGS + FILES
         # ----------------------------
         for blog in data["blogs"]:
             try:
                 if blog.content_file:
-                    path = blog.content_file.path
-                    if os.path.exists(path):
-                        os.remove(path)
+                    blog.content_file.delete(save=False)
 
                 for img in blog.images.all():
                     if img.image:
-                        img_path = img.image.path
-                        if os.path.exists(img_path):
-                            os.remove(img_path)
+                        img.image.delete(save=False)
 
             except Exception as e:
                 print("Blog delete error:", e)
@@ -194,8 +190,14 @@ def delete_user_data(data):
         # ----------------------------
         for report in data["reports"]:
             try:
-                if os.path.exists(report.file_path):
-                    os.remove(report.file_path)
+                file_path = report.file_path
+
+                if file_path.startswith("media/"):
+                    file_path = file_path[6:]
+
+                if default_storage.exists(file_path):
+                    default_storage.delete(file_path)
+
             except Exception as e:
                 print("Report delete error:", e)
 
@@ -205,9 +207,7 @@ def delete_user_data(data):
         if data["library"]:
             try:
                 if data["library"].library_file:
-                    lib_path = data["library"].library_file.path
-                    if os.path.exists(lib_path):
-                        os.remove(lib_path)
+                    data["library"].library_file.delete(save=False)
                 data["library"].delete()
             except Exception as e:
                 print("Library delete error:", e)
@@ -217,29 +217,15 @@ def delete_user_data(data):
         # ----------------------------
         try:
             if profile.profile_picture:
-                pic_path = profile.profile_picture.path
-                if os.path.exists(pic_path):
-                    os.remove(pic_path)
+                profile.profile_picture.delete(save=False)
         except Exception as e:
             print("Profile pic delete error:", e)
 
         try:
             if profile.goalsheet_file:
-                goal_path = profile.goalsheet_file.path
-                if os.path.exists(goal_path):
-                    os.remove(goal_path)
+                profile.goalsheet_file.delete(save=False)
         except Exception as e:
             print("Goalsheet delete error:", e)
-
-        # ----------------------------
-        # 🧹 DELETE REPORT FOLDER
-        # ----------------------------
-        try:
-            report_folder = os.path.join("media/reports", str(user.id))
-            if os.path.exists(report_folder):
-                shutil.rmtree(report_folder)
-        except Exception as e:
-            print("Report folder delete error:", e)
 
         # ----------------------------
         # 🧨 FINAL DELETE

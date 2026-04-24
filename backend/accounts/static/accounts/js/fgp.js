@@ -72,7 +72,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   async function checkUserAvailability(email) {
-    console.log("Checking:", email);
+    //console.log("Checking:", email);
     try {
       const response = await fetch(`/api/check-user/?email=${encodeURIComponent(email)}`);
       const result = await response.json();

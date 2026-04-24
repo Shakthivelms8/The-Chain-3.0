@@ -3,7 +3,6 @@ let selectedDate = null;
 
 
 // Base URL for media files
-const MEDIA_BASE = "/media/";
 
 
 let lastSavedText = "";
@@ -86,16 +85,20 @@ async function initDashboard() {
     // Avatar setup
     const avatarImg = document.getElementById("avatar-image");
     const profileIcon = document.getElementById("profilee-icon");
+
+    const fallbackAvatar = `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(profile.username)}&backgroundColor=1A2320`;
+
     [avatarImg, profileIcon].forEach(imgEl => {
         if (!imgEl) return;
+
+        // ✅ FIXED: correct field + direct S3 usage
         imgEl.src = profile.profile_picture
-            ? profile.profile_picture.startsWith("/media/")
-                ? profile.profile_picture
-                : MEDIA_BASE + profile.profile_picture
-            : `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(profile.username)}&backgroundColor=1A2320`;
+            ? profile.profile_picture
+            : fallbackAvatar;
+
         imgEl.onerror = function () {
             this.onerror = null;
-            this.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(profile.username)}&backgroundColor=1A2320`;
+            this.src = fallbackAvatar;
         };
     });
 
@@ -422,10 +425,10 @@ startJournalingBtn?.addEventListener("click", async () => {
             const imgWrapper = deleteBtn.closest(".image-thumb");
             const img = imgWrapper.querySelector("img");
             const fullUrl = img.src;
-            const urlObj = new URL(fullUrl);
-            const imageUrl = urlObj.pathname;
+            const imageUrl = fullUrl; // ✅ keep full signed URL
 
-            console.log("Delete clicked:", imageUrl);
+
+            //console.log("Delete clicked:", imageUrl);
                 // 🔥 ADD THIS BLOCK HERE
             if (imageUrl.startsWith("data:")) {
                 imgWrapper.remove();
@@ -695,7 +698,7 @@ startJournalingBtn?.addEventListener("click", async () => {
                 }
 
                 // 🔥 DEBUG (optional but recommended)
-                console.log("Saving for date:", activeDate);
+                //console.log("Saving for date:", activeDate);
 
                 formData.append("date", activeDate);
 

@@ -11,7 +11,7 @@
 
 async function initDashboardWidgets() {
     try {
-        console.log("📊 Initializing dashboard widgets...");
+        // console.log("📊 Initializing dashboard widgets...");
 
         const { daily, monthly } = await fetchAllReports();
 

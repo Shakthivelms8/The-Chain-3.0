@@ -44,7 +44,7 @@ function initProfilePic() {
   const profilePicUpload = document.getElementById('profile-pic-upload');
   const editPicIcon = document.getElementById('edit-pic-icon');
 
-  console.log("✅ initProfilePic loaded");
+  // console.log("✅ initProfilePic loaded");
   profilePicUpload.accept = 'image/*';
 
   if (editPicIcon) {

@@ -1,10 +1,12 @@
-import os
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
 import json
 from statistics import mean
 
 
 # -----------------------------------------
-# 🧠 BASIC MAPS (START SIMPLE, EXPAND LATER)
+# 🧠 BASIC MAPS
 # -----------------------------------------
 EMOTION_VALENCE = {
     "happy": 0.7,
@@ -41,19 +43,9 @@ def normalize_entry(analysis):
     energy = analysis.get("energy_level", "unknown").lower()
     tags = " ".join(analysis.get("behavior_tags", [])).lower()
 
-    # -----------------------------------------
-    # EMOTION → VALENCE
-    # -----------------------------------------
     valence = EMOTION_VALENCE.get(emotion, 0.0)
-
-    # -----------------------------------------
-    # ENERGY
-    # -----------------------------------------
     energy_score = ENERGY_MAP.get(energy, 0.3)
 
-    # -----------------------------------------
-    # ACTIVITY vs AVOIDANCE
-    # -----------------------------------------
     activity = 0.4
     avoidance = 0.6
 
@@ -63,9 +55,6 @@ def normalize_entry(analysis):
     if "procrastination" in tags or "delay" in tags:
         avoidance += 0.2
 
-    # -----------------------------------------
-    # REFLECTION
-    # -----------------------------------------
     reflection = 0.2
     if analysis.get("reflection_detected"):
         reflection += 0.3
@@ -80,27 +69,23 @@ def normalize_entry(analysis):
 
 
 # -----------------------------------------
-# 🚀 MAIN FUNCTION
+# 🚀 MAIN FUNCTION (S3 SAFE)
 # -----------------------------------------
 def build_compiled_month(user_id, month_id):
 
-    base_path = os.path.join(
-        "media/reports",
-        str(user_id),
-        month_id[:4],
-        month_id
-    )
+    base_path = f"reports/{user_id}/{month_id[:4]}/{month_id}"
 
-    processed_file = os.path.join(base_path, "processed", f"{month_id}.json")
-    compiled_dir = os.path.join(base_path, "compiled")
+    processed_file = f"{base_path}/processed/{month_id}.json"
+    output_path = f"{base_path}/compiled/{month_id}.json"
 
-    os.makedirs(compiled_dir, exist_ok=True)
-
-    if not os.path.exists(processed_file):
+    # -----------------------------------------
+    # READ FROM S3
+    # -----------------------------------------
+    if not default_storage.exists(processed_file):
         print("⚠️ No processed file found")
         return None
 
-    with open(processed_file, "r") as f:
+    with default_storage.open(processed_file, "r") as f:
         data = json.load(f)
 
     compiled_entries = []
@@ -114,7 +99,7 @@ def build_compiled_month(user_id, month_id):
         })
 
     # -----------------------------------------
-    # AGGREGATES (IMPORTANT FOR FUTURE)
+    # AGGREGATES
     # -----------------------------------------
     def avg(key):
         values = [e["metrics"][key] for e in compiled_entries]
@@ -133,10 +118,13 @@ def build_compiled_month(user_id, month_id):
         }
     }
 
-    output_path = os.path.join(compiled_dir, f"{month_id}.json")
-
-    with open(output_path, "w") as f:
-        json.dump(compiled, f, indent=2)
+    # -----------------------------------------
+    # SAVE TO S3
+    # -----------------------------------------
+    default_storage.save(
+        output_path,
+        ContentFile(json.dumps(compiled, indent=2))
+    )
 
     print(f"🔥 Compiled JSON created → {output_path}")
 

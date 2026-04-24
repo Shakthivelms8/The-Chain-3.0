@@ -155,7 +155,7 @@ function setupEditControls() {
                 cancelBtn.style.display = "none";
                 editBtn.style.display = "inline-block";
 
-                console.log("Personal info saved");
+                // console.log("Personal info saved");
             } else {
                 console.error("Save error:", data.error);
             }

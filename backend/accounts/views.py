@@ -12,6 +12,10 @@ from django.core.files.base import ContentFile
 from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
+
 
 # 🔹 Models
 from .models import (
@@ -372,13 +376,13 @@ def logout_view(request):
     return redirect('/signin/')  # Redirect to sign-in page
 
 @login_required(login_url='/signin/')
-@csrf_exempt  # Needed if using JS fetch without csrftoken header
+@csrf_exempt
 def upload_profile_picture(request):
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=405)
 
     user = request.user
-    profile = None
+
     try:
         profile = UserProfile.objects.get(user=user)
     except UserProfile.DoesNotExist:
@@ -399,22 +403,18 @@ def upload_profile_picture(request):
     if file.content_type not in allowed_types:
         return JsonResponse({"error": "Unsupported image format"}, status=400)
 
-    # Save file to MEDIA_ROOT/profile_pictures/<username>.jpg
-    upload_path = f'profile_pictures/{user.username}_{file.name}'
-    full_path = os.path.join(settings.MEDIA_ROOT, upload_path)
+    # 🔥 DELETE OLD FILE (important for S3)
+    if profile.profile_picture:
+        profile.profile_picture.delete(save=False)
 
-    os.makedirs(os.path.dirname(full_path), exist_ok=True)
-    with open(full_path, 'wb+') as f:
-        for chunk in file.chunks():
-            f.write(chunk)
+    # 🔥 LET DJANGO HANDLE STORAGE (THIS IS THE FIX)
+    profile.profile_picture.save(file.name, file)
 
-    # Update profile picture path
-    profile.profile_picture = upload_path
     profile.save()
 
-    # Return URL
-    image_url = settings.MEDIA_URL + upload_path
-    return JsonResponse({"profile_picture": image_url})
+    return JsonResponse({
+        "profile_picture": profile.profile_picture.url
+    })
 
 @login_required(login_url='/signin/')
 @csrf_exempt
@@ -577,18 +577,13 @@ def get_blogs(request):
 
         if blog.content_file and blog.content_file.name:
             try:
-                if not os.path.exists(blog.content_file.path):
-                    print("⚠️ Missing file:", blog.content_file.path)
-                    continue
-
-                file_path = blog.content_file.path
-
-                with open(file_path, "rb") as f:
+                # ✅ NO os.path.exists
+                with blog.content_file.open("rb") as f:
                     raw = f.read()
 
                 text = safe_decrypt(raw)
 
-                # 🔥 fallback safety (handles edge cases)
+                # 🔥 fallback safety
                 if not text or not text.strip():
                     try:
                         text = raw.decode("utf-8", errors="ignore")
@@ -617,7 +612,6 @@ def get_blogs(request):
 
     return JsonResponse({"blogs": data})
 
-
 @login_required
 @require_POST
 def delete_journal_image(request):
@@ -632,23 +626,30 @@ def delete_journal_image(request):
 
     try:
         parsed = urlparse(image_url)
-        image_path = parsed.path.lstrip("/")  # remove leading slash
+        image_path = parsed.path.lstrip("/")
+
+        # 🔥 REMOVE 'media/' prefix if present (S3 fix)
+        if image_path.startswith("media/"):
+            image_path = image_path[len("media/"):]
 
         image = JournalImage.objects.filter(
             blog__user__user=request.user,
             image=image_path
         ).first()
 
+        # fallback (still useful)
         if not image:
             image = JournalImage.objects.filter(
                 blog__user__user=request.user,
                 image__icontains=os.path.basename(image_path)
             ).first()
 
-        # Delete file from storage
+        if not image:
+            return JsonResponse({"error": "Image not found"}, status=404)
+
+        # ✅ deletes from S3 automatically
         image.image.delete(save=False)
 
-        # Delete DB record
         image.delete()
 
         return JsonResponse({"success": True})
@@ -674,10 +675,11 @@ def get_today_journal(request):
         content = ""
 
         try:
-            if blog.content_file and blog.content_file.name:
-                with blog.content_file.open("rb") as f:   # ✅ FIXED
+            if blog.content_file:
+                with blog.content_file.open("rb") as f:
                     raw = f.read()
-                    content = safe_decrypt(raw)
+
+                content = safe_decrypt(raw)
 
                 # 🔥 fallback safety
                 if not content or not content.strip():
@@ -928,25 +930,25 @@ def get_daily_reports(request):
     data = []
 
     for report in reports:
+        file_path = report.file_path
 
-        full_path = os.path.join(
-            settings.MEDIA_ROOT,
-            report.file_path.replace("media/", "")
-        )
+        # 🔥 normalize path (remove leading 'media/' if present)
+        if file_path.startswith("media/"):
+            file_path = file_path[len("media/"):]
 
-        print("📂 Checking daily:", full_path)
+        print("📂 Checking daily:", file_path)
 
-        if not os.path.exists(full_path):
-            print("❌ Missing daily file:", full_path)
+        if not default_storage.exists(file_path):
+            print("❌ Missing daily file:", file_path)
             continue
 
         try:
-            # 🔥 FIX: binary read
-            with open(full_path, "rb") as f:
+            with default_storage.open(file_path, "rb") as f:
                 raw = f.read()
-                content = safe_decrypt(raw)
 
-            # 🔥 fallback (old reports)
+            content = safe_decrypt(raw)
+
+            # 🔥 fallback
             if not content or not content.strip():
                 content = raw.decode("utf-8", errors="ignore")
 
@@ -956,6 +958,7 @@ def get_daily_reports(request):
 
         data.append({
             "title": str(report.reference_date),
+            "reference_date": str(report.reference_date),  # 🔥 FIX
             "preview": content[:200] + "...",
             "full_text": content,
             "status": report.status or "final"
@@ -981,22 +984,21 @@ def get_monthly_reports(request):
 
     for report in reports:
         full_text = ""
+        file_path = report.file_path
+
+        # 🔥 normalize path
+        if file_path.startswith("media/"):
+            file_path = file_path[len("media/"):]
 
         try:
-            full_path = os.path.join(
-                settings.MEDIA_ROOT,
-                report.file_path.replace("media/", "")
-            )
-
-            if not os.path.exists(full_path):
+            if not default_storage.exists(file_path):
                 full_text = "Missing report file."
             else:
-                # 🔥 FIX: binary read + decrypt
-                with open(full_path, "rb") as f:
+                with default_storage.open(file_path, "rb") as f:
                     raw = f.read()
-                    full_text = safe_decrypt(raw)
 
-                # 🔥 fallback
+                full_text = safe_decrypt(raw)
+
                 if not full_text or not full_text.strip():
                     full_text = raw.decode("utf-8", errors="ignore")
 
@@ -1006,6 +1008,7 @@ def get_monthly_reports(request):
 
         response_data.append({
             "title": f"Month of {report.reference_date.strftime('%B %Y')}",
+            "reference_date": str(report.reference_date),  # 🔥 FIX
             "preview": full_text[:150] + "...",
             "full_text": full_text,
             "status": report.status
@@ -1014,9 +1017,9 @@ def get_monthly_reports(request):
     return JsonResponse(response_data, safe=False)
 
 
+@login_required
 @csrf_exempt
 @require_POST
-@login_required
 def generate_report_now(request):
     print("🔥 GENERATE VIEW HIT")
 
@@ -1033,33 +1036,35 @@ def generate_report_now(request):
 
     journal_text = ""
 
-    # ✅ Try reading text file safely
+    # ✅ FIXED: S3 + encryption safe
     if blog.content_file:
         try:
-            with blog.content_file.open("r") as f:
-                journal_text = f.read().strip()
+            with blog.content_file.open("rb") as f:
+                raw = f.read()
+
+            journal_text = safe_decrypt(raw)
+
+            if not journal_text or not journal_text.strip():
+                journal_text = raw.decode("utf-8", errors="ignore")
+
         except Exception as e:
             print("⚠ Error reading journal file:", e)
 
     # 🔍 Check image presence
     has_images = blog.images.exists()
 
-    # ❌ Case: no text + no images
     if not journal_text and not has_images:
         return JsonResponse(
             {"error": "Journal is empty (no text or images)"},
             status=400
         )
 
-    # 🧠 Case: images only → generate placeholder context
     if not journal_text and has_images:
         journal_text = "User uploaded images but did not write any text. Reflect on possible emotional or behavioral intent behind this."
 
-    # 🧠 Case: text + images → enrich context
     elif journal_text and has_images:
         journal_text += "\n\n(Note: The user also attached images to this journal entry.)"
 
-    # 🔥 Generate report
     report_text = process_journal_and_generate_report(
         user_profile,
         journal_text,
@@ -1095,14 +1100,10 @@ def process_journal_and_generate_report(user_profile, journal_text):
     print("🔥 PIPELINE STARTED")
 
     from django.utils import timezone
-    import os
     import json
 
     user_id = user_profile.user.id
 
-    # =========================================
-    # 🕒 TIME HANDLING
-    # =========================================
     now = timezone.localtime()
     today_date = now.date()
     today_str = today_date.strftime("%Y-%m-%d")
@@ -1110,47 +1111,32 @@ def process_journal_and_generate_report(user_profile, journal_text):
     year = today_date.strftime("%Y")
     month_id = today_date.strftime("%Y-%m")
 
-    # =========================================
-    # 📁 DIRECTORY SETUP (YEAR → MONTH)
-    # =========================================
-    base_dir = os.path.join(
-        "media/reports",
-        str(user_id),
-        year,
-        month_id
-    )
+    base_path = f"reports/{user_id}/{year}/{month_id}"
 
-    daily_dir = os.path.join(base_dir, "daily")
-    daily_json_dir = os.path.join(daily_dir, "json")
-    processed_dir = os.path.join(base_dir, "processed")
+    daily_path = f"{base_path}/daily/{today_str}.txt"
+    daily_json_path = f"{base_path}/daily/json/{today_str}.json"
+    monthly_json_path = f"{base_path}/processed/{month_id}.json"
 
-    os.makedirs(daily_dir, exist_ok=True)
-    os.makedirs(daily_json_dir, exist_ok=True)
-    os.makedirs(processed_dir, exist_ok=True)
-
-    # =========================================
-    # 🔥 LOAD MONTH CONTEXT (BEFORE LLM)
-    # =========================================
+    # =========================
+    # LOAD MONTH CONTEXT
+    # =========================
     month_context = None
-    monthly_json_path = os.path.join(processed_dir, f"{month_id}.json")
 
-    if os.path.exists(monthly_json_path):
+    if default_storage.exists(monthly_json_path):
         try:
-            with open(monthly_json_path, "r") as f:
+            with default_storage.open(monthly_json_path, "r") as f:
                 monthly_data = json.load(f)
 
             month_context = monthly_data.get("entries", [])
-
             if month_context:
                 month_context = month_context[-10:]
 
         except Exception as e:
             print("⚠️ Failed to load processed JSON:", e)
-            month_context = None
 
-    # =========================================
-    # 🧠 LLM PROCESSING
-    # =========================================
+    # =========================
+    # LLM PROCESSING
+    # =========================
     try:
         analysis = analyze_journal_entry(journal_text)
 
@@ -1164,38 +1150,44 @@ def process_journal_and_generate_report(user_profile, journal_text):
         print("❌ LLM failed:", e)
         return None
 
-    # =========================================
-    # 🔒 SAVE DAILY TEXT REPORT (ENCRYPTED)
-    # =========================================
-    daily_file_path = os.path.join(daily_dir, f"{today_str}.txt")
-
+    # =========================
+    # SAVE DAILY TEXT
+    # =========================
     try:
         encrypted = encrypt_text(report_text)
 
-        with open(daily_file_path, "wb") as f:   # 🔥 IMPORTANT: binary mode
-            f.write(encrypted)
+        if default_storage.exists(daily_path):
+            default_storage.delete(daily_path)
+
+        default_storage.save(
+            daily_path,
+            ContentFile(encrypted)
+        )
 
     except Exception as e:
-        print("❌ Failed to encrypt/save report:", e)
+        print("❌ Failed to save report:", e)
         return None
 
-    # =========================================
-    # 🧾 SAVE DAILY JSON (NOT ENCRYPTED)
-    # =========================================
-    daily_json_path = os.path.join(daily_json_dir, f"{today_str}.json")
+    # =========================
+    # SAVE DAILY JSON
+    # =========================
+    if default_storage.exists(daily_json_path):
+        default_storage.delete(daily_json_path)
 
-    with open(daily_json_path, "w", encoding="utf-8") as f:
-        json.dump({
+    default_storage.save(
+        daily_json_path,
+        ContentFile(json.dumps({
             "date": today_str,
             "analysis": analysis
-        }, f, indent=2)
+        }, indent=2))
+    )
 
-    # =========================================
-    # 🔥 UPDATE MONTHLY JSON
-    # =========================================
+    # =========================
+    # UPDATE MONTHLY JSON
+    # =========================
     try:
-        if os.path.exists(monthly_json_path):
-            with open(monthly_json_path, "r") as f:
+        if default_storage.exists(monthly_json_path):
+            with default_storage.open(monthly_json_path, "r") as f:
                 monthly_data = json.load(f)
         else:
             monthly_data = {
@@ -1216,35 +1208,36 @@ def process_journal_and_generate_report(user_profile, journal_text):
                 key=lambda x: x["date"]
             )
 
-            with open(monthly_json_path, "w") as f:
-                json.dump(monthly_data, f, indent=2)
+            if default_storage.exists(monthly_json_path):
+                default_storage.delete(monthly_json_path)
+
+            default_storage.save(
+                monthly_json_path,
+                ContentFile(json.dumps(monthly_data, indent=2))
+            )
 
     except Exception as e:
         print("❌ Monthly JSON update failed:", e)
 
-    # =========================================
-    # 🧠 SAFE FIELD LENGTH (DB)
-    # =========================================
+    # =========================
+    # SAVE TO DB
+    # =========================
     emotion = (analysis.get("emotion") or "")[:100]
     energy = (analysis.get("energy_level") or "")[:50]
 
-    # =========================================
-    # 🗃️ SAVE DAILY TO DB
-    # =========================================
     Report.objects.update_or_create(
         user=user_profile,
         report_type="daily",
         reference_date=today_date,
         defaults={
-            "file_path": daily_file_path,
+            "file_path": daily_path,
             "emotion_summary": emotion,
             "energy_level": energy,
             "status": "final"
         }
     )
 
-    print("✅ Daily report + JSON saved successfully")
-    print(f"📊 Monthly JSON updated → {monthly_json_path}")
+    print("✅ Daily report + JSON saved to S3")
 
     return report_text
 
@@ -1531,14 +1524,14 @@ def download_blog_pdf(request, blog_id):
         if not blog.content_file:
             return HttpResponse("No content found", status=404)
 
-        file_path = blog.content_file.path
-        if not os.path.exists(file_path):
+        # ✅ S3-safe read
+        try:
+            with blog.content_file.open("rb") as f:
+                raw = f.read()
+        except Exception:
             return HttpResponse("File missing", status=404)
 
-        # 🔥 FIX: binary read + decrypt
-        with open(file_path, "rb") as f:
-            raw = f.read()
-            content = safe_decrypt(raw)
+        content = safe_decrypt(raw)
 
         # fallback safety
         if not content or not content.strip():
@@ -1563,7 +1556,9 @@ def download_blog_pdf(request, blog_id):
             elements.append(Paragraph(line, styles['Normal']))
             elements.append(Spacer(1, 8))
 
-        # Images
+        # =========================
+        # 🖼️ IMAGES (S3-safe)
+        # =========================
         if blog.images.exists():
             elements.append(Spacer(1, 20))
             elements.append(Paragraph("Images", styles['Heading3']))
@@ -1571,15 +1566,23 @@ def download_blog_pdf(request, blog_id):
 
             for img in blog.images.all():
                 try:
-                    if os.path.exists(img.image.path):
-                        image = Image(img.image.path)
-                        max_width = 400
-                        image.drawWidth = max_width
-                        image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+                    # ✅ read image from S3
+                    with img.image.open("rb") as img_file:
+                        img_bytes = img_file.read()
 
-                        elements.append(image)
-                        elements.append(Spacer(1, 15))
-                except:
+                    img_buffer = BytesIO(img_bytes)
+
+                    image = Image(img_buffer)
+
+                    max_width = 400
+                    image.drawWidth = max_width
+                    image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+
+                    elements.append(image)
+                    elements.append(Spacer(1, 15))
+
+                except Exception as e:
+                    print("⚠️ Image load failed:", e)
                     continue
 
         doc.build(elements)
@@ -1587,7 +1590,6 @@ def download_blog_pdf(request, blog_id):
 
         filename = f"{user_name}_journal.pdf"
 
-        # 🔥 FIX: return PDF
         return FileResponse(buffer, as_attachment=True, filename=filename)
 
     except Blog.DoesNotExist:
@@ -1633,11 +1635,15 @@ def download_bulk_blogs_pdf(request):
 
         content = "(No content)"
 
+        # =========================
+        # 🧠 CONTENT (S3-safe)
+        # =========================
         try:
-            if blog.content_file and os.path.exists(blog.content_file.path):
-                with open(blog.content_file.path, "rb") as f:
+            if blog.content_file:
+                with blog.content_file.open("rb") as f:
                     raw = f.read()
-                    content = safe_decrypt(raw)
+
+                content = safe_decrypt(raw)
 
                 if not content or not content.strip():
                     content = raw.decode("utf-8", errors="ignore")
@@ -1650,20 +1656,30 @@ def download_bulk_blogs_pdf(request):
             elements.append(Paragraph(line, styles['Normal']))
             elements.append(Spacer(1, 6))
 
-        # Images
+        # =========================
+        # 🖼️ IMAGES (S3-safe)
+        # =========================
         if blog.images.exists():
             elements.append(Spacer(1, 10))
+
             for img in blog.images.all():
                 try:
-                    if os.path.exists(img.image.path):
-                        image = Image(img.image.path)
-                        max_width = 400
-                        image.drawWidth = max_width
-                        image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+                    with img.image.open("rb") as img_file:
+                        img_bytes = img_file.read()
 
-                        elements.append(image)
-                        elements.append(Spacer(1, 10))
-                except:
+                    img_buffer = BytesIO(img_bytes)
+
+                    image = Image(img_buffer)
+
+                    max_width = 400
+                    image.drawWidth = max_width
+                    image.drawHeight = max_width * (image.imageHeight / image.imageWidth)
+
+                    elements.append(image)
+                    elements.append(Spacer(1, 10))
+
+                except Exception as e:
+                    print("⚠️ Image load failed:", e)
                     continue
 
         elements.append(PageBreak())

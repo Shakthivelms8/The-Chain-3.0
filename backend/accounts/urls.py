@@ -64,16 +64,4 @@ urlpatterns = [
     path("api/verify-otp/", views.verify_otp),
     path("api/profile-completion/", views.profile_completion_status),
     
-
-
-
-
-
-
-
-
-
-
-
-
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+] 

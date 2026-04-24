@@ -4,6 +4,9 @@ import os
 from datetime import datetime
 import json
 from django.utils import timezone
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from accounts.security import encrypt_text
 
 OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY")
 
@@ -482,13 +485,19 @@ Analysis:
 
 
 def save_daily_report(user_id, date_str, report_text):
-    path = os.path.join(BASE_REPORT_PATH, str(user_id), "daily")
-    os.makedirs(path, exist_ok=True)
+    file_path = f"reports/{user_id}/daily/{date_str}.txt"
 
-    file_path = os.path.join(path, f"{date_str}.txt")
+    # 🔐 Encrypt for consistency with rest of system
+    encrypted = encrypt_text(report_text)
 
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write(report_text)
+    # 🧹 Prevent duplicate files in S3
+    if default_storage.exists(file_path):
+        default_storage.delete(file_path)
+
+    default_storage.save(
+        file_path,
+        ContentFile(encrypted)
+    )
 
     return file_path
 

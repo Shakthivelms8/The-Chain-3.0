@@ -130,15 +130,18 @@ function populateFilters(containerId, data) {
 
     if (!yearSelect || data.length === 0) return;
     const dates = data.map(r => {
+        // 🔥 Prefer real date if backend provides it
+        if (r.reference_date) {
+            return new Date(r.reference_date);
+        }
 
-        // ✅ DAILY / WEEKLY
-        const match = r.title.match(/\d{4}-\d{2}-\d{2}/);
-        if (match) return new Date(match[0]);
+        // fallback (old format)
+        if (r.title) {
+            const match = r.title.match(/\d{4}-\d{2}-\d{2}/);
+            if (match) return new Date(match[0]);
 
-        // ✅ MONTHLY (extract year manually)
-        const yearMatch = r.title.match(/\d{4}/);
-        if (yearMatch) {
-            return new Date(`${yearMatch[0]}-01-01`);
+            const yearMatch = r.title.match(/\d{4}/);
+            if (yearMatch) return new Date(`${yearMatch[0]}-01-01`);
         }
 
         return null;
@@ -194,16 +197,26 @@ function populateFilters(containerId, data) {
 
 function filterDailyReports() {
 
-    const month = parseInt(document.getElementById("monthFilter-dailyCalendarBar").value);
-    const year = parseInt(document.getElementById("yearFilter-dailyCalendarBar").value);
-
     const container = document.getElementById("dailyTiles");
     if (!container) return;
+
+    // ✅ DO NOTHING if data not ready
+    if (!dailyReportsCache || dailyReportsCache.length === 0) return;
+
+    const monthEl = document.getElementById("monthFilter-dailyCalendarBar");
+    const yearEl = document.getElementById("yearFilter-dailyCalendarBar");
+
+    if (!monthEl || !yearEl) return;
+
+    const month = parseInt(monthEl.value);
+    const year = parseInt(yearEl.value);
 
     container.innerHTML = "";
 
     const filtered = dailyReportsCache.filter(r => {
-        const d = new Date(r.title);
+        const d = new Date(r.reference_date || r.title);
+        if (isNaN(d)) return false;
+
         return d.getMonth() === month && d.getFullYear() === year;
     });
 
@@ -222,15 +235,29 @@ function filterDailyReports() {
 
 function filterMonthlyReports() {
 
-    const year = parseInt(document.getElementById("yearFilter-monthlyCalendarBar").value);
+    const yearEl = document.getElementById("yearFilter-monthlyCalendarBar");
 
     const container = document.getElementById("monthlyTiles");
     if (!container) return;
 
     container.innerHTML = "";
 
+    // ✅ Handle empty state (before filters ready)
+    if (!yearEl) {
+        monthlyReportsCache.forEach(r => {
+            container.appendChild(createReportTile(r));
+        });
+        return;
+    }
+
+    const year = parseInt(yearEl.value);
+
     const filtered = monthlyReportsCache.filter(r => {
-        return r.title.includes(year.toString());
+        const d = new Date(r.reference_date || r.title);
+
+        if (isNaN(d)) return false;
+
+        return d.getFullYear() === year;
     });
 
     if (filtered.length === 0) {
@@ -343,25 +370,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function loadDailyReports(){
 
-
         const container = document.getElementById("dailyTiles");
         if (!container) return;
 
-        container.innerHTML = "";
+        // ✅ SHOW LOADING INSTEAD OF EMPTY
+        container.innerHTML = "<p>Loading reports...</p>";
 
         try{
             const response = await fetch("/api/reports/daily/");
             const data = await response.json();
-            dailyReportsCache = data; // ✅ store for filtering
+
+            dailyReportsCache = data;
 
             if(!data || data.length === 0){
                 container.innerHTML = "<p>No daily reports available.</p>";
                 return;
             }
 
-            data.forEach((report) => {
-                container.appendChild(createReportTile(report));
-            });
+            // ✅ populate filters AFTER data
+            populateFilters("dailyCalendarBar", dailyReportsCache);
+
+            // ✅ render properly
+            filterDailyReports();
 
         } catch(err){
             console.error("Daily reports error:", err);
@@ -379,7 +409,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const container = document.getElementById("monthlyTiles");
         if (!container) return;
 
-        container.innerHTML = "";
+        // ✅ LOADING STATE
+        container.innerHTML = "<p>Loading reports...</p>";
 
         try{
             const response = await fetch("/api/reports/monthly/");
@@ -387,16 +418,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             monthlyReportsCache = data;
 
-            // 🔥 ADD THIS LINE HERE
-
             if(!data || data.length === 0){
                 container.innerHTML = "<p>No monthly reports available.</p>";
                 return;
             }
 
-            data.forEach((report) => {
-                container.appendChild(createReportTile(report));
-            });
+            populateFilters("monthlyCalendarBar", monthlyReportsCache);
+
+            filterMonthlyReports();
 
         } catch(err){
             console.error("Monthly reports error:", err);

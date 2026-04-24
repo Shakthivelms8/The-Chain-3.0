@@ -1,8 +1,11 @@
-import os
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+
 import json
 from datetime import datetime
 
-BASE_PATH = "media/profile_history"
+
+BASE_PATH = "profile_history"
 
 
 def track_profile_change(user, change_type, data):
@@ -11,32 +14,35 @@ def track_profile_change(user, change_type, data):
         now = datetime.now()
         month_id = now.strftime("%Y-%m")
 
-        dir_path = os.path.join(BASE_PATH, str(user_id))
-        os.makedirs(dir_path, exist_ok=True)
+        file_path = f"{BASE_PATH}/{user_id}/{month_id}.json"
 
-        file_path = os.path.join(dir_path, f"{month_id}.json")
-
-        # 🔥 Normalize data (important for goalsheet)
+        # 🔥 Normalize data
         if isinstance(data, str):
             data = {"content": data}
 
-        # Load existing file
-        if os.path.exists(file_path):
-            with open(file_path, "r") as f:
+        # -----------------------------------------
+        # 📂 LOAD EXISTING (S3 SAFE)
+        # -----------------------------------------
+        if default_storage.exists(file_path):
+            with default_storage.open(file_path, "r") as f:
                 content = json.load(f)
         else:
             content = {"entries": []}
 
         entries = content.get("entries", [])
 
-        # 🔍 Find last full_data for this type
+        # -----------------------------------------
+        # 🔍 FIND PREVIOUS STATE
+        # -----------------------------------------
         previous_data = {}
         for entry in reversed(entries):
             if entry.get("type") == change_type:
                 previous_data = entry.get("full_data", {})
                 break
 
-        # 🔥 Compute changes (diff)
+        # -----------------------------------------
+        # 🔥 COMPUTE DIFF
+        # -----------------------------------------
         changes = {}
         for key, value in data.items():
             old_value = previous_data.get(key)
@@ -47,23 +53,29 @@ def track_profile_change(user, change_type, data):
                     "to": value
                 }
 
-        # 🚫 If no actual change, skip logging
+        # 🚫 Skip if no change
         if not changes:
             return
 
-        # ✅ Append new entry
+        # -----------------------------------------
+        # ✅ APPEND ENTRY
+        # -----------------------------------------
         entries.append({
             "timestamp": now.isoformat(),
             "type": change_type,
             "changes": changes,
-            "full_data": data  # snapshot for future diffs
+            "full_data": data
         })
 
         content["entries"] = entries
 
-        # 💾 Save safely
-        with open(file_path, "w") as f:
-            json.dump(content, f, indent=2, default=str)
+        # -----------------------------------------
+        # 💾 SAVE (S3 SAFE)
+        # -----------------------------------------
+        default_storage.save(
+            file_path,
+            ContentFile(json.dumps(content, indent=2, default=str))
+        )
 
     except Exception as e:
         print("PROFILE TRACK ERROR:", e)

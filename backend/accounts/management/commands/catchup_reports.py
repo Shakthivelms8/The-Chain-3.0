@@ -1,8 +1,10 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta, datetime
-import os
 import json
+
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 
 from accounts.models import UserProfile, Blog, Report
 from accounts.views import (
@@ -14,7 +16,6 @@ from accounts.normalize_journals import build_compiled_month
 from accounts.behaviour_engine import run_behavior_engine
 from accounts.memory_engine import run_memory_engine
 from accounts.security import safe_decrypt, encrypt_text
-
 
 
 class Command(BaseCommand):
@@ -75,7 +76,6 @@ class Command(BaseCommand):
                                 raw = f.read()
                                 journal_text = safe_decrypt(raw)
 
-                            # 🔥 fallback safety
                             if not journal_text or not journal_text.strip():
                                 try:
                                     journal_text = raw.decode("utf-8", errors="ignore")
@@ -155,31 +155,25 @@ class Command(BaseCommand):
                             memory_path = run_memory_engine(user_id, month_id)
 
                             # -----------------------------------------
-                            # LOAD FILES
+                            # S3 PATHS
                             # -----------------------------------------
-                            base_path = os.path.join(
-                                "media/reports",
-                                str(user_id),
-                                year,
-                                month_id
-                            )
+                            base_path = f"reports/{user_id}/{year}/{month_id}"
+                            processed_file = f"{base_path}/processed/{month_id}.json"
 
-                            processed_file = os.path.join(base_path, "processed", f"{month_id}.json")
-
-                            if not os.path.exists(processed_file):
+                            if not default_storage.exists(processed_file):
                                 self.stdout.write("⚠️ No processed file")
                                 current_date += timedelta(days=1)
                                 continue
 
-                            with open(processed_file, "r") as f:
+                            with default_storage.open(processed_file, "r") as f:
                                 processed_data = json.load(f)
 
-                            with open(insight_path, "r") as f:
+                            with default_storage.open(insight_path, "r") as f:
                                 insight_data = json.load(f)
 
                             memory_data = {}
-                            if memory_path and os.path.exists(memory_path):
-                                with open(memory_path, "r") as f:
+                            if memory_path and default_storage.exists(memory_path):
+                                with default_storage.open(memory_path, "r") as f:
                                     memory_data = json.load(f)
 
                             entry_count = len(processed_data.get("entries", []))
@@ -192,29 +186,40 @@ class Command(BaseCommand):
                             self.stdout.write(f"📊 Entries: {entry_count}")
 
                             # -----------------------------------------
+                            # GOALSHEET (S3 SAFE)
+                            # -----------------------------------------
+                            goalsheet_text = ""
+                            if user.goalsheet_file:
+                                try:
+                                    with user.goalsheet_file.open("rb") as f:
+                                        raw = f.read()
+                                        goalsheet_text = raw.decode("utf-8", errors="ignore")
+                                except:
+                                    goalsheet_text = ""
+
+                            # -----------------------------------------
                             # FINAL REPORT
                             # -----------------------------------------
                             monthly_text = generate_monthly_report(
                                 insight_data,
                                 processed_data,
-                                user.goalsheet_file.path if user.goalsheet_file else "",
+                                goalsheet_text,
                                 user.personal_info or {},
                                 memory_data,
                                 entry_count=entry_count
                             )
 
                             # -----------------------------------------
-                            # SAVE
+                            # SAVE (S3)
                             # -----------------------------------------
-                            monthly_dir = os.path.join(base_path, "monthly")
-                            os.makedirs(monthly_dir, exist_ok=True)
-
-                            monthly_file_path = os.path.join(monthly_dir, f"{month_id}.txt")
+                            monthly_file_path = f"{base_path}/monthly/{month_id}.txt"
 
                             encrypted = encrypt_text(monthly_text)
 
-                            with open(monthly_file_path, "wb") as f:
-                                f.write(encrypted)
+                            default_storage.save(
+                                monthly_file_path,
+                                ContentFile(encrypted)
+                            )
 
                             Report.objects.create(
                                 user=user,

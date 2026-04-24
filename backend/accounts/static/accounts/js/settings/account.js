@@ -299,7 +299,7 @@ async function handleAccountSave(e) {
       if (el) originalValues[id] = el.value;
     });
 
-    console.log('✅ Account updated successfully');
+    // console.log('✅ Account updated successfully');
 
   } catch (err) {
     console.error('❌ Error updating account:', err);

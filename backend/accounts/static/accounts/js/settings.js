@@ -66,7 +66,7 @@ const confirmBtn = document.getElementById("confirm-delete");
 // 🔓 Open dialog
 // ----------------------------
 openBtn?.addEventListener("click", () => {
-    console.log("Delete dialog handled by OTP flow");
+    // console.log("Delete dialog handled by OTP flow");
 });
 
 // ----------------------------
@@ -80,7 +80,7 @@ cancelBtn?.addEventListener("click", () => {
 // 🗑️ Confirm delete
 // ----------------------------
 confirmBtn?.addEventListener("click", () => {
-  console.log("Delete blocked — OTP required");
+  // console.log("Delete blocked — OTP required");
 });
 
 function importAccountModule() {
