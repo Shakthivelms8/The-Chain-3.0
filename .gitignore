@@ -5,6 +5,8 @@ backend/.env
 .env
 
 backend/accounts/security.py
+
+/aws
 # ==============================
 # 🧠 DATABASE
 # ==============================
