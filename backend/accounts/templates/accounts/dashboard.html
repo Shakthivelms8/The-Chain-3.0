@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <title>Dashboard</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
     <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
     <link rel="stylesheet" type="text/css" href="{% static 'accounts/css/dashboard.css' %}?v={% now 'U' %}">
     <link rel="stylesheet" href="{% static 'accounts/js/dashboard/widgets.css' %}?v={% now 'U' %}">
@@ -23,11 +24,12 @@
         <!-- Sidebar navigation -->
         <nav id="sidebar-nav">
             <ul style="list-style: none; padding-left: 10px; margin-top: 20px;">
-                <li><a href="{% url 'dashboard' %}"> <span class="sidebar-text">Dashboard</span></a></li>
                 <li><a href="{% url 'blogs' %}"> <span class="sidebar-text">My Journals</span></a></li>
                 <li><a href="{% url 'goalsheet' %}"> <span class="sidebar-text">Goalsheet</span></a></li>
                 <li><a href="{% url 'library' %}"> <span class="sidebar-text">The Library</span></a></li>
                 <li><a href="{% url 'reports' %}"> <span class="sidebar-text">Reports</span></a></li>
+                <li><a href="{% url 'community' %}"> <span class="sidebar-text">Community</span></a></li>
+
 
             </ul>
         </nav>
@@ -36,6 +38,7 @@
     <!-- Main content -->
     <div id="main">
         <header id="header">
+            <div class="app-name">THE CHAIN</div>
             <!-- Profile section -->
             <div id="profile-section" style="cursor: pointer; display: flex; align-items: center;">
                 <div id="profile-icon">
@@ -90,5 +93,6 @@
 <div id="overlay"></div>
 <script src="{% static 'accounts/js/dashboard/widgets.js' %}?v={% now 'U' %}"></script>
 <script src="{% static 'accounts/js/dashboard.js' %}?v={% now 'U' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </body>
 </html>

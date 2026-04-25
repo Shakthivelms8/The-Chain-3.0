@@ -804,7 +804,7 @@ function renderMissedDays(days) {
     container.innerHTML = "";
 
     if (days.length === 0) {
-        container.innerHTML = "<p>No missed days</p>";
+        container.innerHTML = "<p>No missed days in this week</p>";
         return;
     }
 

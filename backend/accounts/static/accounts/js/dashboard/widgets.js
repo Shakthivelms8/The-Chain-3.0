@@ -23,6 +23,7 @@ async function initDashboardWidgets() {
 
         renderRightWidget(counts, missedDays);
         renderLeftWidget(consistency, currentStreak, completion);
+        renderConsistencyChart(daily);
     } catch (err) {
         console.error("❌ Widget init failed:", err);
     }
@@ -189,6 +190,109 @@ function computeStreak(dailyReports) {
 }
 
 
+function generateConsistencyData(dailyReports) {
+    const today = new Date();
+
+    const reportDates = new Set(
+        dailyReports.map(r =>
+            new Date(r.title).toISOString().split("T")[0]
+        )
+    );
+
+    const data = [];
+
+    // last 21 days
+    for (let i = 20; i >= 0; i--) {
+
+        let currentDay = new Date();
+        currentDay.setDate(today.getDate() - i);
+
+        let start = new Date(currentDay);
+        start.setDate(start.getDate() - 20); // look back window
+
+        let totalDays = 0;
+        let activeDays = 0;
+
+        let temp = new Date(start);
+
+        while (temp <= currentDay) {
+            const key = temp.toISOString().split("T")[0];
+
+            totalDays++;
+
+            if (reportDates.has(key)) {
+                activeDays++;
+            }
+
+            temp.setDate(temp.getDate() + 1);
+        }
+
+        // percent for THAT day
+        const percent = activeDays / totalDays;
+
+        data.push(percent);
+    }
+
+    return data;
+}
+
+
+function renderConsistencyChart(dailyReports) {
+    const canvas = document.getElementById("consistencyChart");
+    if (!canvas) return;
+
+    const dataPoints = generateConsistencyData(dailyReports);
+    const ctx = canvas.getContext("2d");
+
+    new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: dataPoints.map((_, i) => i),
+            datasets: [{
+                data: dataPoints,
+
+                borderColor: "rgba(120,255,180,0.8)", // 🌿 soft green
+                borderWidth: 1.5,                    // 🔥 thinner line
+
+                tension: 0.4,
+                fill: false,                         // ❌ remove gradient
+
+                pointRadius: 0,
+                pointHoverRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { display: false },
+                y: {
+                    display: false,
+                    min: 0,
+                    max: 1
+                }
+            }
+        },
+
+        // 🌫️ subtle glow plugin
+        plugins: [{
+            id: "lineGlow",
+            beforeDatasetsDraw(chart) {
+                const ctx = chart.ctx;
+                ctx.save();
+                ctx.shadowColor = "rgba(120,255,180,0.5)";
+                ctx.shadowBlur = 6;
+            },
+            afterDatasetsDraw(chart) {
+                chart.ctx.restore();
+            }
+        }]
+    });
+}
+
+
 // =============================
 // RENDER RIGHT WIDGET (REPORT COUNTS)
 // =============================
@@ -230,7 +334,7 @@ function renderRightWidget(counts, missedDays) {
             missedHTML = `
                 <div class="widget-box">
                     <h3>Missed days</h3>
-                    <div class="widget-subtext">No missed days</div>
+                    <div class="widget-subtext">No missed days in this week</div>
                 </div>
             `;
         } else {
@@ -286,6 +390,8 @@ function renderLeftWidget(consistency, currentStreak, completion) {
 
         <div class="widget-box consistency-box">
             <h3>Consistency</h3>
+
+            <canvas id="consistencyChart" height="80"></canvas>
 
             <div class="widget-number">
                 ${consistency.percent}%

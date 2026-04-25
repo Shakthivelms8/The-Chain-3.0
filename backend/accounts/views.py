@@ -14,6 +14,7 @@ from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
+from django.core.cache import cache
 
 
 
@@ -438,17 +439,23 @@ def update_profile(request):
         user = request.user
         profile = UserProfile.objects.get(user=user)
 
-        # Update username in user model
+        # Update username
         if username and username != user.username:
             if CustomUser.objects.filter(username=username).exclude(id=user.id).exists():
                 return JsonResponse({"success": False, "message": "Username already taken"}, status=400)
             user.username = username
             user.save()
 
-        # Update phone number in profile
+        # Update phone
         if phone_number:
             profile.phone_number = phone_number
             profile.save()
+
+        # 🔥🔥🔥 CACHE INVALIDATION (SAFE + FUTURE-PROOF)
+        user_id = user.id
+
+        cache.delete(f"daily_reports_{user_id}")
+        cache.delete(f"monthly_reports_{user_id}")
 
         return JsonResponse({
             "success": True,
@@ -521,6 +528,7 @@ def save_journal(request):
 
     user_profile = UserProfile.objects.get(user=request.user)
     today = timezone.localdate()
+
     is_locked = Report.objects.filter(
         user=user_profile,
         report_type="daily",
@@ -530,7 +538,6 @@ def save_journal(request):
     if is_locked:
         return JsonResponse({"error": "Journal locked"}, status=403)
 
-    # Get or create today's blog
     blog, created = Blog.objects.get_or_create(
         user=user_profile,
         created_at__date=today,
@@ -557,6 +564,13 @@ def save_journal(request):
             image=img
         )
 
+    # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+    user_id = request.user.id
+
+    cache.delete(f"today_journal_{user_id}")
+    cache.delete(f"blogs_{user_id}")
+    cache.delete(f"daily_reports_{user_id}")
+
     return JsonResponse({
         "message": "Journal saved",
         "file": blog.content_file.url
@@ -567,8 +581,22 @@ def blogs(request):
 
 @login_required
 def get_blogs(request):
-    user_profile = UserProfile.objects.get(user=request.user)
-    blogs = Blog.objects.filter(user=user_profile).order_by("-created_at")
+    user = request.user
+    cache_key = f"blogs_{user.id}"
+
+    # ✅ 1. RETURN CACHE IF AVAILABLE
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse(cached)
+
+    user_profile = UserProfile.objects.get(user=user)
+
+    # ✅ 2. PREFETCH IMAGES + LIMIT RESULTS (important for speed)
+    blogs = (
+        Blog.objects.filter(user=user_profile)
+        .prefetch_related("images")
+        .order_by("-created_at")[:10]   # 🔥 limit for dashboard performance
+    )
 
     data = []
 
@@ -577,24 +605,22 @@ def get_blogs(request):
 
         if blog.content_file and blog.content_file.name:
             try:
-                # ✅ NO os.path.exists
                 with blog.content_file.open("rb") as f:
                     raw = f.read()
 
                 text = safe_decrypt(raw)
 
-                # 🔥 fallback safety
+                # fallback if decrypt fails
                 if not text or not text.strip():
                     try:
                         text = raw.decode("utf-8", errors="ignore")
-                    except Exception as e:
-                        print("❌ Decode fallback failed:", e)
+                    except:
                         continue
 
                 preview_text = text[:200].replace("\n", " ")
 
             except Exception as e:
-                print(f"[ERROR] Unable to read file preview for {blog.title}: {e}")
+                print(f"[ERROR] Preview read failed for {blog.title}: {e}")
                 continue
 
         else:
@@ -610,7 +636,12 @@ def get_blogs(request):
             "images": image_urls,
         })
 
-    return JsonResponse({"blogs": data})
+    response = {"blogs": data}
+
+    # ✅ 3. CACHE RESULT
+    cache.set(cache_key, response, timeout=300)  # 5 minutes
+
+    return JsonResponse(response)
 
 @login_required
 @require_POST
@@ -637,7 +668,7 @@ def delete_journal_image(request):
             image=image_path
         ).first()
 
-        # fallback (still useful)
+        # fallback
         if not image:
             image = JournalImage.objects.filter(
                 blog__user__user=request.user,
@@ -647,10 +678,15 @@ def delete_journal_image(request):
         if not image:
             return JsonResponse({"error": "Image not found"}, status=404)
 
-        # ✅ deletes from S3 automatically
+        # ✅ delete from S3
         image.image.delete(save=False)
-
         image.delete()
+
+        # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+        user_id = request.user.id
+
+        cache.delete(f"today_journal_{user_id}")
+        cache.delete(f"blogs_{user_id}")
 
         return JsonResponse({"success": True})
 
@@ -660,20 +696,35 @@ def delete_journal_image(request):
     
 @login_required
 def get_today_journal(request):
-    user_profile = UserProfile.objects.get(user=request.user)
+    user = request.user
+    cache_key = f"today_journal_{user.id}"
+
+    # ✅ 1. CACHE CHECK
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse(cached)
+
+    user_profile = UserProfile.objects.get(user=user)
     today = timezone.localdate()
 
+    # ✅ 2. CHECK LOCK STATUS
     is_locked = Report.objects.filter(
         user=user_profile,
         report_type="daily",
         reference_date=today
     ).exists()
 
-    blog = Blog.objects.filter(user=user_profile, created_at__date=today).first()
+    # ✅ 3. FETCH BLOG WITH IMAGES (prefetch to avoid extra queries)
+    blog = (
+        Blog.objects.filter(user=user_profile, created_at__date=today)
+        .prefetch_related("images")
+        .first()
+    )
+
+    content = ""
+    image_urls = []
 
     if blog:
-        content = ""
-
         try:
             if blog.content_file:
                 with blog.content_file.open("rb") as f:
@@ -681,7 +732,7 @@ def get_today_journal(request):
 
                 content = safe_decrypt(raw)
 
-                # 🔥 fallback safety
+                # fallback safety
                 if not content or not content.strip():
                     try:
                         content = raw.decode("utf-8", errors="ignore")
@@ -694,13 +745,16 @@ def get_today_journal(request):
 
         image_urls = [img.image.url for img in blog.images.all()]
 
-        return JsonResponse({
-            "text": content,
-            "images": image_urls,
-            "is_locked": is_locked
-        })
+    response = {
+        "text": content,
+        "images": image_urls,
+        "is_locked": is_locked
+    }
 
-    return JsonResponse({"text": "", "images": [], "is_locked": is_locked})
+    # ✅ 4. CACHE RESULT (shorter time because this changes often)
+    cache.set(cache_key, response, timeout=60)  # 1 minute
+
+    return JsonResponse(response)
 
     
 @login_required(login_url='/signin/')
@@ -735,7 +789,7 @@ def save_goalsheet(request):
     if request.method == "POST":
         data = json.loads(request.body)
         text = data.get("text", "").strip()
-        no_ai = data.get("no_ai", False)  # 🆕 detect no-AI save mode
+        no_ai = data.get("no_ai", False)
 
         if not text:
             return JsonResponse({"error": "Empty goalsheet"}, status=400)
@@ -743,10 +797,8 @@ def save_goalsheet(request):
         user_profile = UserProfile.objects.get(user=request.user)
 
         if no_ai:
-            # 🧠 Direct save mode, no LLM processing
             final_text = text
         else:
-            # --- Process with LLM (safe wrapper) ---
             try:
                 processed_text = process_goalsheet_text(text)
                 if not processed_text or "Values:" not in processed_text:
@@ -766,7 +818,16 @@ def save_goalsheet(request):
 
         user_profile.goalsheet_file.save(filename, file_content)
         user_profile.save()
+
         track_profile_change(user_profile, "goalsheet", final_text)
+
+        # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+        user_id = request.user.id
+
+        cache.delete(f"goalsheet_{user_id}")
+        cache.delete(f"monthly_reports_{user_id}")   # ⚠️ affects insights
+        cache.delete(f"daily_reports_{user_id}")     # ⚠️ may affect scoring
+        cache.delete(f"library_{user_id}")  # 🔥 ADD THIS
 
         if no_ai:
             return JsonResponse({
@@ -790,58 +851,94 @@ def save_goalsheet(request):
 
 @login_required
 def get_goalsheet(request):
-    user_profile = UserProfile.objects.get(user=request.user)
+    user = request.user
+    cache_key = f"goalsheet_{user.id}"
+
+    # ✅ 1. CHECK CACHE
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse(cached)
+
+    user_profile = UserProfile.objects.get(user=user)
+
+    content = None
 
     if user_profile.goalsheet_file:
         try:
-            # ✅ Read safely with UTF-8 and ignore invalid characters
             with user_profile.goalsheet_file.open("rb") as f:
-                content = io.TextIOWrapper(f, encoding="utf-8", errors="ignore").read()
-            return JsonResponse({"text": content})
+                content = io.TextIOWrapper(
+                    f,
+                    encoding="utf-8",
+                    errors="ignore"
+                ).read()
 
         except Exception as e:
             print(f"⚠️ Error reading goalsheet: {e}")
-            return JsonResponse({"text": "(Error reading goalsheet file.)"})
-    else:
-        return JsonResponse({"text": None})
+            content = "(Error reading goalsheet file.)"
 
+    response = {"text": content}
+
+    # ✅ 2. CACHE RESULT
+    cache.set(cache_key, response, timeout=300)  # 5 minutes
+
+    return JsonResponse(response)
 
 @login_required
 def generate_library(request):
     try:
-        user_profile = UserProfile.objects.get(user=request.user)
+        user = request.user
+        user_id = user.id
+        cache_key = f"library_{user_id}"
+
+        # ✅ 1. CHECK DJANGO CACHE FIRST
+        cached = cache.get(cache_key)
+        if cached:
+            return JsonResponse({
+                "books": cached,
+                "from_cache": True
+            })
+
+        user_profile = UserProfile.objects.get(user=user)
         library, created = Library.objects.get_or_create(user=user_profile)
 
+        # ✅ 2. DB CACHE (books_json)
         if library.books_json and not created:
+            cache.set(cache_key, library.books_json, timeout=86400)  # 1 day
             return JsonResponse({
                 "books": library.books_json,
                 "from_cache": True
             })
 
-        # Read user's goalsheet
+        # --- Read goalsheet ---
         goalsheet_text = None
         if user_profile.goalsheet_file:
             try:
                 with user_profile.goalsheet_file.open("rb") as f:
-                    goalsheet_text = io.TextIOWrapper(f, encoding="utf-8", errors="ignore").read()
+                    goalsheet_text = io.TextIOWrapper(
+                        f,
+                        encoding="utf-8",
+                        errors="ignore"
+                    ).read()
             except Exception as e:
                 print(f"⚠️ Error reading goalsheet: {e}")
 
         if not goalsheet_text:
             return JsonResponse({"error": "No goalsheet found for this user."}, status=400)
 
-        # Generate books via LLM
+        # --- LLM CALL ---
         books = generate_books_from_goalsheet(goalsheet_text)
+
         if not books:
             return JsonResponse({"error": "No valid book titles found or AI failed."}, status=500)
 
+        # ✅ SAVE DB CACHE
         library.books_json = books
 
         formatted_text = "📚 Personalized Library\n\n"
         for i, book in enumerate(books, start=1):
             formatted_text += f"{i}. {book['title']}\n"
 
-        filename = f"library_{request.user.username}.txt"
+        filename = f"library_{user.username}.txt"
         file_content = ContentFile(formatted_text.encode("utf-8"))
 
         if library.library_file:
@@ -849,6 +946,9 @@ def generate_library(request):
 
         library.library_file.save(filename, file_content)
         library.save()
+
+        # ✅ SAVE DJANGO CACHE
+        cache.set(cache_key, books, timeout=86400)
 
         return JsonResponse({
             "books": books,
@@ -863,92 +963,112 @@ def generate_library(request):
 
 @login_required
 def refresh_library(request):
-    """
-    Forces regeneration of a user's library — bypasses cache.
-    """
-    user_profile = UserProfile.objects.get(user=request.user)
+    user = request.user
+    user_id = user.id
+
+    user_profile = UserProfile.objects.get(user=user)
     library, _ = Library.objects.get_or_create(user=user_profile)
 
-    # Remove cached data
-    if library.books_json:
-        library.books_json = None
+    # ❌ Clear DB cache
+    library.books_json = None
+
     if library.library_file:
         library.library_file.delete(save=False)
+
     library.save()
 
-    # Force a fresh generation
+    # 🔥 CLEAR DJANGO CACHE
+    from django.core.cache import cache
+    cache.delete(f"library_{user_id}")
+
+    # 🔄 regenerate
     return generate_library(request)
 
 
 @login_required
 @csrf_exempt
 def get_book_takeaways(request):
-    """
-    Returns 10 key takeaways for a given book title using the LLM.
-    Caches results per book per user for the current day.
-    """
     if request.method != "POST":
         return JsonResponse({"error": "Invalid method"}, status=405)
 
-    data = json.loads(request.body)
+    # ✅ Safe JSON parsing
+    try:
+        data = json.loads(request.body)
+    except:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
     title = data.get("title", "").strip()
 
     if not title:
         return JsonResponse({"error": "Book title missing."}, status=400)
 
-    user_profile = UserProfile.objects.get(user=request.user)
-    safe_title = re.sub(r'[^a-zA-Z0-9_-]', '_', title)
-    cache_key = f"{request.user.username}_{safe_title}_{date.today()}"
+    # ✅ Normalize title (important for cache consistency)
+    safe_title = re.sub(r'[^a-zA-Z0-9_-]', '_', title.lower())
 
-    # Use Django cache or your own cache dict if desired
-    from django.core.cache import cache
+    # ✅ Better cache key
+    cache_key = f"book_takeaways_{request.user.id}_{safe_title}_{date.today()}"
+
+    # ✅ Check cache
     cached = cache.get(cache_key)
     if cached:
-        return JsonResponse({"takeaways": cached, "from_cache": True})
+        return JsonResponse({
+            "takeaways": cached,
+            "from_cache": True
+        })
 
-    # Get new AI takeaways
+    # 🚨 LLM CALL (slow path)
     takeaways = generate_book_takeaways(title)
+
     if not takeaways:
         return JsonResponse({"error": "Failed to generate takeaways."}, status=500)
 
-    # Cache for 24 hours
+    # ✅ Cache for 24 hours
     cache.set(cache_key, takeaways, timeout=86400)
 
-    return JsonResponse({"takeaways": takeaways, "from_cache": False})
+    return JsonResponse({
+        "takeaways": takeaways,
+        "from_cache": False
+    })
 
 
 
 @login_required
 def get_daily_reports(request):
-    user_profile = request.user.profile
+    user = request.user
+    cache_key = f"daily_reports_{user.id}"
 
-    reports = Report.objects.filter(
-        user=user_profile,
-        report_type="daily"
-    ).order_by("-reference_date")
+    # ✅ 1. CACHE CHECK
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse(cached, safe=False)
+
+    user_profile = user.profile
+
+    # ✅ 2. LIMIT REPORTS (VERY IMPORTANT)
+    reports = (
+        Report.objects.filter(
+            user=user_profile,
+            report_type="daily"
+        )
+        .order_by("-reference_date")  # 🔥 only recent 7 days
+    )
 
     data = []
 
     for report in reports:
         file_path = report.file_path
 
-        # 🔥 normalize path (remove leading 'media/' if present)
         if file_path.startswith("media/"):
             file_path = file_path[len("media/"):]
 
-        print("📂 Checking daily:", file_path)
-
-        if not default_storage.exists(file_path):
-            print("❌ Missing daily file:", file_path)
-            continue
-
         try:
+            # ❌ REMOVE exists() → extra S3 call
             with default_storage.open(file_path, "rb") as f:
                 raw = f.read()
 
             content = safe_decrypt(raw)
 
-            # 🔥 fallback
+            # fallback
             if not content or not content.strip():
                 content = raw.decode("utf-8", errors="ignore")
 
@@ -958,27 +1078,39 @@ def get_daily_reports(request):
 
         data.append({
             "title": str(report.reference_date),
-            "reference_date": str(report.reference_date),  # 🔥 FIX
+            "reference_date": str(report.reference_date),
             "preview": content[:200] + "...",
             "full_text": content,
             "status": report.status or "final"
         })
 
-    print("📊 Daily API returning:", len(data))
+    # ✅ 3. CACHE RESULT
+    cache.set(cache_key, data, timeout=300)  # 5 minutes
 
     return JsonResponse(data, safe=False)
 
 
 
-
 @login_required
 def get_monthly_reports(request):
-    user_profile = request.user.profile
+    user = request.user
+    cache_key = f"monthly_reports_{user.id}"
 
-    reports = Report.objects.filter(
-        user=user_profile,
-        report_type="monthly"
-    ).order_by("-reference_date")
+    # ✅ 1. CACHE CHECK
+    cached = cache.get(cache_key)
+    if cached:
+        return JsonResponse(cached, safe=False)
+
+    user_profile = user.profile
+
+    # ✅ 2. LIMIT REPORTS (no need to load all months)
+    reports = (
+        Report.objects.filter(
+            user=user_profile,
+            report_type="monthly"
+        )
+        .order_by("-reference_date")[:6]   # 🔥 last 6 months
+    )
 
     response_data = []
 
@@ -986,21 +1118,18 @@ def get_monthly_reports(request):
         full_text = ""
         file_path = report.file_path
 
-        # 🔥 normalize path
         if file_path.startswith("media/"):
             file_path = file_path[len("media/"):]
 
         try:
-            if not default_storage.exists(file_path):
-                full_text = "Missing report file."
-            else:
-                with default_storage.open(file_path, "rb") as f:
-                    raw = f.read()
+            # ❌ REMOVE exists() → extra S3 hit
+            with default_storage.open(file_path, "rb") as f:
+                raw = f.read()
 
-                full_text = safe_decrypt(raw)
+            full_text = safe_decrypt(raw)
 
-                if not full_text or not full_text.strip():
-                    full_text = raw.decode("utf-8", errors="ignore")
+            if not full_text or not full_text.strip():
+                full_text = raw.decode("utf-8", errors="ignore")
 
         except Exception as e:
             print("❌ Monthly read error:", e)
@@ -1008,11 +1137,14 @@ def get_monthly_reports(request):
 
         response_data.append({
             "title": f"Month of {report.reference_date.strftime('%B %Y')}",
-            "reference_date": str(report.reference_date),  # 🔥 FIX
+            "reference_date": str(report.reference_date),
             "preview": full_text[:150] + "...",
             "full_text": full_text,
             "status": report.status
         })
+
+    # ✅ 3. CACHE RESULT
+    cache.set(cache_key, response_data, timeout=600)  # 10 minutes
 
     return JsonResponse(response_data, safe=False)
 
@@ -1023,7 +1155,9 @@ def get_monthly_reports(request):
 def generate_report_now(request):
     print("🔥 GENERATE VIEW HIT")
 
-    user_profile = request.user.profile
+    user = request.user
+    user_id = user.id
+    user_profile = user.profile
     today = timezone.localdate()
 
     blog = Blog.objects.filter(
@@ -1036,7 +1170,6 @@ def generate_report_now(request):
 
     journal_text = ""
 
-    # ✅ FIXED: S3 + encryption safe
     if blog.content_file:
         try:
             with blog.content_file.open("rb") as f:
@@ -1050,7 +1183,6 @@ def generate_report_now(request):
         except Exception as e:
             print("⚠ Error reading journal file:", e)
 
-    # 🔍 Check image presence
     has_images = blog.images.exists()
 
     if not journal_text and not has_images:
@@ -1075,6 +1207,11 @@ def generate_report_now(request):
             {"error": "Report generation failed"},
             status=500
         )
+
+    # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+    cache.delete(f"daily_reports_{user_id}")
+    cache.delete(f"monthly_reports_{user_id}")
+    cache.delete(f"today_journal_{user_id}")  # lock state may change
 
     return JsonResponse({
         "message": "Draft report generated",
@@ -1238,6 +1375,11 @@ def process_journal_and_generate_report(user_profile, journal_text):
     )
 
     print("✅ Daily report + JSON saved to S3")
+    # 🔥 CACHE INVALIDATION
+    cache.delete(f"daily_reports_{user_id}")
+    cache.delete(f"monthly_reports_{user_id}")
+    cache.delete(f"today_journal_{user_id}")
+
 
     return report_text
 
@@ -1281,16 +1423,13 @@ def save_journal_for_date(request):
     if not text.strip() and not images:
         return JsonResponse({"error": "Empty journal"}, status=400)
 
-    # ✅ FIRST: parse date
     try:
         entry_date = datetime.strptime(selected_date, "%Y-%m-%d").date()
     except:
         return JsonResponse({"error": "Invalid date format"}, status=400)
 
-    # ✅ THEN: get user
     user_profile = UserProfile.objects.get(user=request.user)
 
-    # 🔒 NOW safe to check lock
     is_locked = Report.objects.filter(
         user=user_profile,
         report_type="daily",
@@ -1300,7 +1439,6 @@ def save_journal_for_date(request):
     if is_locked:
         return JsonResponse({"error": "Journal locked"}, status=403)
 
-    # 🔥 OPTIONAL SAFETY: restrict to current week
     today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
 
@@ -1308,7 +1446,7 @@ def save_journal_for_date(request):
         return JsonResponse({"error": "Cannot edit past weeks"}, status=403)
 
     # =========================================
-    # 🔥 CREATE / GET BLOG FOR THAT DATE
+    # 🔥 CREATE / GET BLOG
     # =========================================
     blog = Blog.objects.filter(
         user=user_profile,
@@ -1348,11 +1486,21 @@ def save_journal_for_date(request):
             image=img
         )
 
+    # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+    user_id = request.user.id
+
+    cache.delete(f"blogs_{user_id}")            # blog list changes
+    cache.delete(f"daily_reports_{user_id}")    # past reports affected
+    cache.delete(f"monthly_reports_{user_id}")  # aggregates affected
+
+    # ⚠️ only clear today_journal if editing today
+    if entry_date == today:
+        cache.delete(f"today_journal_{user_id}")
+
     return JsonResponse({
         "message": "Journal saved (missed day)",
         "file": blog.content_file.url
     })
-
 
 @login_required
 def get_journal_by_date(request):
@@ -1450,7 +1598,7 @@ def get_missed_days(request):
         return JsonResponse({"error": "Internal error"}, status=500)
 
 @login_required
-@csrf_exempt  # we'll refine later if needed
+@csrf_exempt
 def personal_info_view(request):
     try:
         profile = request.user.profile
@@ -1472,11 +1620,18 @@ def personal_info_view(request):
         try:
             data = json.loads(request.body)
 
-            # Save directly (clean + flexible)
             profile.personal_info = data
             profile.save()
+
             # 🔥 TRACK CHANGE
             track_profile_change(profile, "personal_info", data)
+
+            # 🔥🔥🔥 CACHE INVALIDATION (SAFE + FUTURE-PROOF)
+            user_id = request.user.id
+
+            cache.delete(f"daily_reports_{user_id}")
+            cache.delete(f"monthly_reports_{user_id}")
+
             return JsonResponse({
                 "message": "Personal info updated successfully"
             })

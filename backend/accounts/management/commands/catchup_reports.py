@@ -16,6 +16,7 @@ from accounts.normalize_journals import build_compiled_month
 from accounts.behaviour_engine import run_behavior_engine
 from accounts.memory_engine import run_memory_engine
 from accounts.security import safe_decrypt, encrypt_text
+from django.core.cache import cache
 
 
 class Command(BaseCommand):
@@ -91,6 +92,8 @@ class Command(BaseCommand):
                             )
 
                             process_journal_and_generate_report(user, journal_text)
+                            cache.delete(f"daily_reports_{user.user.id}")
+                            cache.delete(f"today_journal_{user.user.id}")
 
                             timezone.now = original_now
 
@@ -228,6 +231,7 @@ class Command(BaseCommand):
                                 file_path=monthly_file_path,
                                 status="final"
                             )
+                            cache.delete(f"monthly_reports_{user.user.id}")
 
                             self.stdout.write("✅ Monthly generated")
 

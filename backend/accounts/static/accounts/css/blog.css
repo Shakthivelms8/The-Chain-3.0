@@ -55,20 +55,17 @@ body::after {
 /* Back Button */
 .back-btn {
     display: inline-block;
-    padding: 8px 16px;
-    background: rgba(196, 155, 102, 0.15);
-    color: #C49B66;
-    border-radius: 8px;
+    font-size: 0.9rem;          /* 🔥 smaller */
+    padding: 4px 8px;           /* 🔥 compact */
+    color: #9aa39a;             /* subtle */
     text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    backdrop-filter: blur(6px);
-    border: 1px solid rgba(196, 155, 102, 0.25);
-    transition: all 0.3s ease;
+    border: none;
+    background: transparent;
+    transition: color 0.2s ease;
+    margin-top: 20px;
 }
 
 .back-btn:hover {
-    background: rgba(196, 155, 102, 0.25);
     color: #FFD700;
     transform: translateY(-2px);
 }

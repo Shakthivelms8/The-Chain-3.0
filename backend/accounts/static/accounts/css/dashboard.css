@@ -43,15 +43,9 @@ body.sidebar-open {
 #sidebar {
     width: 60px;
 
-    background: linear-gradient(
-        180deg,
-        rgba(20, 30, 28, 0.85),
-        rgba(10, 18, 16, 0.95)
-    );
 
-    backdrop-filter: blur(8px);
 
-    border-right: 1px solid rgba(120,255,180,0.08);
+
 
     display: flex;
     flex-direction: column;
@@ -62,10 +56,7 @@ body.sidebar-open {
     overflow: hidden;
     z-index: 1000;
 
-    /* 🔥 etched glow */
-    box-shadow:
-        inset -1px 0 6px rgba(120,255,180,0.05),
-        0 0 20px rgba(0,0,0,0.4);
+
 }
 
 /* Expanded */
@@ -223,29 +214,46 @@ body.sidebar-open {
 header#header {
     height: 60px;
 
-    background: linear-gradient(
-        180deg,
-        rgba(20, 30, 28, 0.85),
-        rgba(15, 22, 20, 0.9)
-    );
+    display: flex;
+    justify-content: center;   /* 🔥 center the title */
+    align-items: center;
 
-    backdrop-filter: blur(10px);
+    padding: 0 20px;
+    position: relative;
+    z-index: 10;
+}
+
+/* App name centered */
+.app-name {
+    font-family: 'Inter', sans-serif;
+
+    font-size: 1.4rem;
+    font-weight: 200;              /* 🔥 thin */
+
+    letter-spacing: 4px;           /* airy spacing */
+    text-transform: uppercase;
+
+    color: #9bbfa0;                /* softer green */
+
+    opacity: 0.9;
+
+    /* subtle glow */
+    text-shadow: 0 0 8px rgba(139, 174, 141, 0.25);
+}
+
+.app-name {
+    transition: all 0.3s ease;
+}
+
+
+
+/* Profile stays on right */
+#profile-section {
+    position: absolute;
+    right: 20px;
 
     display: flex;
-    justify-content: flex-end;
     align-items: center;
-    padding: 0 20px;
-
-    border-bottom: 1px solid rgba(120,255,180,0.08);
-
-    position: relative;
-
-    /* 🔥 soft glow */
-    box-shadow:
-        inset 0 -1px 6px rgba(120,255,180,0.05),
-        0 2px 10px rgba(0,0,0,0.4);
-    
-    z-index: 10;
 }
 
 /* ============================= */
@@ -257,32 +265,17 @@ header#header::before {
     position: absolute;
     inset: 0;
 
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(120,255,180,0.08),
-        transparent
-    );
+
 
     opacity: 0.4;
-    animation: ambientFlow 8s linear infinite;
 
     pointer-events: none;
 }
 
-@keyframes ambientFlow {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-}
 
-/* Profile section */
-#profile-section {
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    position: relative;
-    z-index: 1000;
-}
+
+
+
 
 #profile-icon {
     width: 40px;
@@ -427,19 +420,40 @@ header#header::before {
 
 /* Start journaling button */
 #start-journaling-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
     padding: 10px 25px;
-    background-color: #C49B66;
-    color: #0A0E0C;
-    font-size: 16px;
-    border: none;
-    border-radius: 8px;
+
+    background: linear-gradient(
+        135deg,
+        #f4d27a,
+        #e6b85c
+    );
+
+    color: #1a1f1c;   /* softer dark, not harsh black */
+    font-size: 15px;
+    font-weight: 400;
+
+    border: 1px solid rgba(255, 220, 140, 0.3);
+    border-radius: 10px;
+
     cursor: pointer;
-    transition: background-color 0.3s, box-shadow 0.3s;
+
+    transition: all 0.3s ease;
 }
 
 #start-journaling-btn:hover {
-    background-color: #FFD700;
-    box-shadow: 0 0 10px rgba(196,155,102,0.4);
+    background: linear-gradient(
+        135deg,
+        #f8dc8a,
+        #edc76a
+    );
+
+    box-shadow: 
+        0 4px 15px rgba(240, 200, 100, 0.25),
+        0 0 12px rgba(255, 220, 120, 0.2);
 }
 
 /* ===== Lower mid-section (Animated) ===== */
@@ -534,7 +548,6 @@ header#header::before {
 footer {
     text-align: center;
     padding: 15px;
-    border-top: 1px solid #333;
     font-size: 0.9rem;
     color: #A8B2A5;
 }
@@ -954,5 +967,40 @@ button:not(.disabled-btn):hover {
     body.mobile-journal-open #lower-mid {
         pointer-events: auto;
     }
+
+
+        header#header {
+        height: 55px;
+        padding: 0 12px;
+    }
+
+    /* 🔥 Make text fit smaller screens */
+    .app-name {
+        font-size: 1rem;
+        letter-spacing: 2px;   /* reduce spacing */
+    }
+
+    /* 🔥 Prevent hover expansion issues on mobile */
+    .app-name:hover {
+        letter-spacing: 2px;
+        text-shadow: 0 0 8px rgba(139, 174, 141, 0.25);
+    }
+
+    /* 🔥 Profile tighter */
+    #profile-section {
+        right: 10px;
+    }
+
+    /* 🔥 Reduce username text (important for overflow) */
+    #username-display {
+        font-size: 0.85rem;
+        margin-left: 6px;
+        max-width: 80px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+
 
 }

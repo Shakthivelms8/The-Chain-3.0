@@ -187,9 +187,13 @@
 .consistency-box {
     position: relative;
     overflow: hidden;
+
+    padding: 12px 14px;           /* 🔥 slightly tighter */
+
+    min-height: unset !important; /* 🔥 KEY FIX */
 }
 
-/* grid background */
+/* subtle grid background (keep this) */
 .consistency-box::before {
     content: "";
     position: absolute;
@@ -200,26 +204,41 @@
         linear-gradient(90deg, rgba(120,255,180,0.04) 1px, transparent 1px);
 
     background-size: 24px 24px;
-    opacity: 0.15;
+    opacity: 0.12;
+    pointer-events: none;
 }
 
-/* breathing data line */
+/* remove old fake line */
 .consistency-box::after {
-    content: "";
-    position: absolute;
-
-    left: 10%;
-    bottom: 28%;
-
-    height: 2px;
-    width: calc(var(--consistency) * 0.7%);
-
-    background: rgba(120,255,180,0.6);
-    box-shadow: 0 0 6px rgba(120,255,180,0.3);
-
-    animation: breatheLine 5s ease-in-out infinite;
+    display: none;
 }
 
+/* graph sizing */
+.consistency-box canvas {
+    position: relative;
+    z-index: 2;
+
+    width: 100%;
+    height: 25px !important;   /* 🔥 compact graph */
+    max-height: 40px;
+
+    display: block;
+}
+
+/* 🔥 tighten internal spacing */
+.consistency-box h3 {
+    margin-bottom: 6px;
+}
+
+.consistency-box .widget-number {
+    margin-top: 6px;
+    line-height: 1;
+}
+
+.consistency-box .widget-subtext {
+    margin-top: 2px;
+    font-size: 0.9rem;
+}
 
 /* ============================= */
 /* 🔥 STREAK (warm breathing glow) */

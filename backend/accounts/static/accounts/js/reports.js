@@ -434,13 +434,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     setTimeout(() => {
-        console.log("🔥 Initial report load triggered");
+        // console.log("🔥 Initial report load triggered");
 
         loadDailyReports();
         loadMonthlyReports();
 
         setTimeout(() => {
-            console.log("📅 Initializing calendar filter");
+            // console.log("📅 Initializing calendar filter");
 
             // 🔥 CREATE FIRST
             createCalendarFilter("dailyCalendarBar", "full");
