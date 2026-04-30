@@ -137,6 +137,7 @@ function computeReportCounts(daily, monthly) {
 }
 
 function computeStreak(dailyReports) {
+
     if (!dailyReports.length) {
         return {
             streak: 0,
@@ -146,47 +147,92 @@ function computeStreak(dailyReports) {
         };
     }
 
-    // 🔹 Convert report dates into a SET for O(1) lookup
+    /* ============================= */
+    /* 🔹 Helper: local date key */
+    /* ============================= */
+    function getLocalDateKey(date) {
+        const d = new Date(date);
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    /* ============================= */
+    /* 🔹 Build date set */
+    /* ============================= */
     const reportDates = new Set(
         dailyReports.map(r => {
-            const d = new Date(r.title);
-            return d.toISOString().split("T")[0]; // YYYY-MM-DD
+            const dateStr = r.title.replace("Entry ", "").trim();
+            return getLocalDateKey(dateStr);
         })
     );
 
-    // 🔹 Start from TODAY
+    /* ============================= */
+    /* 🔥 STRICT STREAK */
+    /* ============================= */
     let current = new Date();
+
+    const todayKey = getLocalDateKey(current);
+
+    if (!reportDates.has(todayKey)) {
+        current.setDate(current.getDate() - 1);
+    }
     let streak = 0;
 
     while (true) {
-        const key = current.toISOString().split("T")[0];
+        const key = getLocalDateKey(current);
 
         if (reportDates.has(key)) {
             streak++;
-            current.setDate(current.getDate() - 1); // go to previous day
+            current.setDate(current.getDate() - 1);
         } else {
-            break; // 🔥 break on first missing day
+            break;
         }
     }
 
-    // =============================
-    // 📊 Keep your existing stats
-    // =============================
+    /* ============================= */
+    /* 📊 CONSISTENCY (UNCHANGED) */
+    /* ============================= */
+    const dates = dailyReports.map(r => {
+        let dateStr;
 
-    const dates = dailyReports.map(r => new Date(r.title));
+        if (r.date) {
+            dateStr = r.date;
+        } else if (r.title) {
+            dateStr = r.title.replace("Entry ", "").trim();
+        } else {
+            return null;
+        }
+
+        const [y, m, d] = dateStr.split("-");
+        return new Date(y, m - 1, d);
+    }).filter(d => d !== null);
     const firstDate = new Date(Math.min(...dates));
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    const totalDays = Math.ceil((today - firstDate) / (1000 * 60 * 60 * 24)) + 1;
+    const totalDays =
+        Math.ceil((today - firstDate) / (1000 * 60 * 60 * 24)) + 1;
+
     const activeDays = dates.length;
+
     const percent = Math.round((activeDays / totalDays) * 100);
 
     return {
-        streak,        // 🔥 NEW (strict streak)
-        percent,
+        streak,        // 🔥 strict streak
+        percent,       // consistency %
         activeDays,
         totalDays
     };
+}
+
+function getLocalDateKey(date) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
 }
 
 
@@ -194,9 +240,14 @@ function generateConsistencyData(dailyReports) {
     const today = new Date();
 
     const reportDates = new Set(
-        dailyReports.map(r =>
-            new Date(r.title).toISOString().split("T")[0]
-        )
+        dailyReports.map(r => {
+            if (r.date) return getLocalDateKey(r.date);
+            if (r.title) {
+                const cleaned = r.title.replace("Entry ", "").trim();
+                return getLocalDateKey(cleaned);
+            }
+            return null;
+        }).filter(Boolean)
     );
 
     const data = [];

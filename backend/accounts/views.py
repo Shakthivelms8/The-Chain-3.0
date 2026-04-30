@@ -15,6 +15,12 @@ from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from django.core.cache import cache
+from .models import CommunityInterest
+from .models import DailyAIUsage
+from .models import DailyAIUsage
+
+
+
 
 
 
@@ -70,6 +76,8 @@ import requests
 
 
 def home_view(request):
+    if request.user.is_authenticated:
+        return redirect('/dashboard/')
     return render(request, 'accounts/home.html')
 
 # Render register page
@@ -86,6 +94,9 @@ def signin_view(request):
 
 def community_view(request):
     return render(request, 'accounts/community.html')
+
+def download_view(request):
+    return render(request, 'accounts/download.html')
 
 def fgp_view(request):
     return render(request, 'accounts/fgp.html')
@@ -121,13 +132,13 @@ def check_email(request):
     })
 
 
-# Check Username
+# Check Username (case-insensitive)
 def check_username(request):
     username = request.GET.get('username')
     if not username:
         return JsonResponse({"error": "Username is required"}, status=400)
 
-    exists = CustomUser.objects.filter(username=username).exists()
+    exists = CustomUser.objects.filter(username__iexact=username).exists()
     return JsonResponse({"exists": exists})
 
 # Register User
@@ -141,7 +152,6 @@ def register_user(request):
     email = data.get("email")
     password = data.get("password")
     full_name = data.get("fullName")
-    phone_number = data.get("phoneNumber")
 
     if not all([username, email, password, full_name]):
         return JsonResponse({"error": "Missing required fields"}, status=400)
@@ -160,13 +170,11 @@ def register_user(request):
         defaults={
             "user_type": "credentials",
             "full_name": full_name,
-            "phone_number": phone_number,
         }
     )
 
     return JsonResponse({"message": "User registered successfully"}, status=201)
 
-# Verify Password
 @csrf_exempt
 def verify_password(request):
     if request.method != "POST":
@@ -176,17 +184,21 @@ def verify_password(request):
     user_input = data.get("user")
     password = data.get("password")
 
-    try:
-        user = CustomUser.objects.get(username=user_input)
-    except CustomUser.DoesNotExist:
-        try:
-            user = CustomUser.objects.get(email=user_input)
-        except CustomUser.DoesNotExist:
-            return JsonResponse({"valid": False, "message": "Invalid username/email"})
+    user = None
+
+    # 🔥 Case-insensitive username lookup
+    if user_input:
+        user = CustomUser.objects.filter(username__iexact=user_input).first()
+
+    # 🔥 If not found, try email (also case-insensitive)
+    if not user and user_input:
+        user = CustomUser.objects.filter(email__iexact=user_input).first()
+
+    if not user:
+        return JsonResponse({"valid": False, "message": "Invalid username/email"})
 
     if check_password(password, user.password):
-        # Proper Django login
-        login(request, user)  # ✅ attaches user to the session for @login_required
+        login(request, user)
         return JsonResponse({"valid": True, "message": "Login successful"})
     else:
         return JsonResponse({"valid": False, "message": "Invalid password"})
@@ -227,7 +239,6 @@ def user_info(request):
         "username": user.username,
         "email": user.email,
         "fullName": profile.full_name if profile else '',
-        "phoneNumber": profile.phone_number if profile else '',
         "profile_picture": profile.profile_picture.url if profile and profile.profile_picture else '',
     })
 
@@ -347,7 +358,6 @@ def dashboard(request):
         "username": user.username,
         "full_name": profile.full_name if profile else '',
         "email": user.email,
-        "phone_number": profile.phone_number if profile else '',
         "profile_picture": profile.profile_picture.url if profile and profile.profile_picture else '',
     }
     return render(request, 'accounts/dashboard.html', context)
@@ -364,7 +374,6 @@ def settings_view(request):
         "username": user.username,
         "full_name": profile.full_name if profile else '',
         "email": user.email,
-        "phone_number": profile.phone_number if profile else '',
         "profile_picture": profile.profile_picture.url if profile and profile.profile_picture else '',
     }
     return render(request, 'accounts/settings.html', context)
@@ -431,9 +440,8 @@ def update_profile(request):
         import json
         data = json.loads(request.body)
         username = data.get("username")
-        phone_number = data.get("phoneNumber")
 
-        if not username and not phone_number:
+        if not username:
             return JsonResponse({"success": False, "message": "No data to update"}, status=400)
 
         user = request.user
@@ -446,10 +454,7 @@ def update_profile(request):
             user.username = username
             user.save()
 
-        # Update phone
-        if phone_number:
-            profile.phone_number = phone_number
-            profile.save()
+
 
         # 🔥🔥🔥 CACHE INVALIDATION (SAFE + FUTURE-PROOF)
         user_id = user.id
@@ -461,7 +466,6 @@ def update_profile(request):
             "success": True,
             "message": "Profile updated successfully",
             "username": user.username,
-            "phoneNumber": profile.phone_number
         })
 
     except UserProfile.DoesNotExist:
@@ -508,7 +512,6 @@ def fetch_logged_in_user_profile(request):
         return JsonResponse({
             "email": user.email,
             "username": user.username,
-            "phoneNumber": profile.phone_number if profile else '',
             "fullName": profile.full_name if profile else ''
         })
     except UserProfile.DoesNotExist:
@@ -582,7 +585,12 @@ def blogs(request):
 @login_required
 def get_blogs(request):
     user = request.user
-    cache_key = f"blogs_{user.id}"
+
+    # 🔥 NEW
+    month = request.GET.get("month")
+    year = request.GET.get("year")
+
+    cache_key = f"blogs_{user.id}_{month}_{year}"
 
     # ✅ 1. RETURN CACHE IF AVAILABLE
     cached = cache.get(cache_key)
@@ -591,12 +599,27 @@ def get_blogs(request):
 
     user_profile = UserProfile.objects.get(user=user)
 
-    # ✅ 2. PREFETCH IMAGES + LIMIT RESULTS (important for speed)
-    blogs = (
-        Blog.objects.filter(user=user_profile)
-        .prefetch_related("images")
-        .order_by("-created_at")[:10]   # 🔥 limit for dashboard performance
-    )
+    # ✅ BASE QUERY
+    blogs = Blog.objects.filter(user=user_profile)
+
+    # 🔥 NEW: apply filter
+    # 🔥 SAFE FILTER
+    if month and year:
+        try:
+            month_int = int(month)
+            year_int = int(year)
+
+            blogs = blogs.filter(
+                created_at__month=month_int,
+                created_at__year=year_int
+            )
+
+        except (ValueError, TypeError):
+            print(f"[WARN] Invalid filter received → month={month}, year={year}")
+            # 🔥 fallback: DO NOT filter
+            pass
+
+    blogs = blogs.prefetch_related("images").order_by("-created_at")[:31]
 
     data = []
 
@@ -610,7 +633,6 @@ def get_blogs(request):
 
                 text = safe_decrypt(raw)
 
-                # fallback if decrypt fails
                 if not text or not text.strip():
                     try:
                         text = raw.decode("utf-8", errors="ignore")
@@ -638,8 +660,7 @@ def get_blogs(request):
 
     response = {"blogs": data}
 
-    # ✅ 3. CACHE RESULT
-    cache.set(cache_key, response, timeout=300)  # 5 minutes
+    cache.set(cache_key, response, timeout=300)
 
     return JsonResponse(response)
 
@@ -686,7 +707,12 @@ def delete_journal_image(request):
         user_id = request.user.id
 
         cache.delete(f"today_journal_{user_id}")
-        cache.delete(f"blogs_{user_id}")
+        # 🔥 CLEAR ALL POSSIBLE BLOG CACHE KEYS
+        cache.delete(f"blogs_{user_id}_None_None")
+
+        for m in range(1, 13):
+            for y in range(2024, 2030):  # adjust range if needed
+                cache.delete(f"blogs_{user_id}_{m}_{y}")
 
         return JsonResponse({"success": True})
 
@@ -770,18 +796,53 @@ def rephrase_text(request):
         if not text:
             return JsonResponse({"error": "No text provided"}, status=400)
 
-        # ✅ Use Ollama Cloud function
+        today = timezone.localdate()
+
+        usage, _ = DailyAIUsage.objects.get_or_create(
+            user=request.user,
+            date=today
+        )
+
+        # 🔒 LIMIT CHECK
+        if usage.rephrase_count >= 3:
+            return JsonResponse({
+                "error": "Daily limit reached",
+                "limit_reached": True
+            }, status=403)
+
+        # 🤖 AI CALL
         rephrased_output = rephrase_text_with_ollama(text)
 
         if not rephrased_output:
-            return JsonResponse({"error": "LLM failed to rephrase"}, status=500)
+            return JsonResponse({"error": "LLM failed"}, status=500)
 
-        return JsonResponse({"rephrased": rephrased_output})
+        # 🔥 Increment
+        usage.rephrase_count += 1
+        usage.save()
+
+        return JsonResponse({
+            "rephrased": rephrased_output,
+            "remaining": 3 - usage.rephrase_count
+        })
 
     except Exception as e:
         print(f"Error: {e}")
         return JsonResponse({"error": "Internal error"}, status=500)
 
+
+@login_required
+def rephrase_status(request):
+    today = timezone.localdate()
+
+    usage, _ = DailyAIUsage.objects.get_or_create(
+        user=request.user,
+        date=today
+    )
+
+    return JsonResponse({
+        "used": usage.rephrase_count,
+        "remaining": max(0, 3 - usage.rephrase_count)
+    })
 
 @login_required
 @csrf_exempt
@@ -796,20 +857,39 @@ def save_goalsheet(request):
 
         user_profile = UserProfile.objects.get(user=request.user)
 
+        today = timezone.localdate()
+        usage, _ = DailyAIUsage.objects.get_or_create(
+            user=request.user,
+            date=today
+        )
+
+        # 🔒 LIMIT ONLY FOR AI
+        if not no_ai and usage.goalsheet_count >= 3:
+            return JsonResponse({
+                "error": "Daily limit reached",
+                "limit_reached": True
+            }, status=403)
+
+        # ===== PROCESS =====
         if no_ai:
             final_text = text
+            processed_text = None
         else:
             try:
                 processed_text = process_goalsheet_text(text)
                 if not processed_text or "Values:" not in processed_text:
                     processed_text = None
             except Exception as e:
-                print(f"⚠️ LLM processing failed: {e}")
+                print(f"⚠️ LLM failed: {e}")
                 processed_text = None
 
             final_text = processed_text if processed_text else text
 
-        # --- Save to file ---
+            # 🔥 increment only for AI
+            usage.goalsheet_count += 1
+            usage.save()
+
+        # ===== SAVE FILE =====
         filename = f"goalsheet_{request.user.username}.txt"
         file_content = ContentFile(final_text.encode("utf-8"))
 
@@ -821,31 +901,51 @@ def save_goalsheet(request):
 
         track_profile_change(user_profile, "goalsheet", final_text)
 
-        # 🔥🔥🔥 CACHE INVALIDATION (CRITICAL)
+        # ===== CACHE CLEAR =====
         user_id = request.user.id
-
         cache.delete(f"goalsheet_{user_id}")
-        cache.delete(f"monthly_reports_{user_id}")   # ⚠️ affects insights
-        cache.delete(f"daily_reports_{user_id}")     # ⚠️ may affect scoring
-        cache.delete(f"library_{user_id}")  # 🔥 ADD THIS
+        cache.delete(f"monthly_reports_{user_id}")
+        cache.delete(f"daily_reports_{user_id}")
+        cache.delete(f"library_{user_id}")
 
+        # ===== RESPONSE =====
         if no_ai:
             return JsonResponse({
                 "message": "✅ Goalsheet saved without AI processing.",
                 "text": final_text
             })
-        elif processed_text:
+
+        remaining = 3 - usage.goalsheet_count
+
+        if processed_text:
             return JsonResponse({
-                "message": "✅ Goalsheet processed and saved successfully!",
-                "text": processed_text
+                "message": f"✅ Goalsheet processed ({remaining} left today)",
+                "text": processed_text,
+                "remaining": remaining
             })
         else:
             return JsonResponse({
-                "message": "⚠️ AI processing failed. Your raw goalsheet was saved safely.",
-                "text": text
+                "message": f"⚠️ AI failed. Raw saved ({remaining} left today)",
+                "text": text,
+                "remaining": remaining
             })
 
     return JsonResponse({"error": "Invalid method"}, status=405)
+
+
+@login_required
+def goalsheet_status(request):
+    today = timezone.localdate()
+
+    usage, _ = DailyAIUsage.objects.get_or_create(
+        user=request.user,
+        date=today
+    )
+
+    return JsonResponse({
+        "used": usage.goalsheet_count,
+        "remaining": max(0, 3 - usage.goalsheet_count)
+    })
 
 
 
@@ -1035,7 +1135,12 @@ def get_book_takeaways(request):
 @login_required
 def get_daily_reports(request):
     user = request.user
-    cache_key = f"daily_reports_{user.id}"
+
+    # 🔥 NEW: read filters
+    month = request.GET.get("month")
+    year = request.GET.get("year")
+
+    cache_key = f"daily_reports_{user.id}_{month}_{year}"
 
     # ✅ 1. CACHE CHECK
     cached = cache.get(cache_key)
@@ -1044,14 +1149,20 @@ def get_daily_reports(request):
 
     user_profile = user.profile
 
-    # ✅ 2. LIMIT REPORTS (VERY IMPORTANT)
-    reports = (
-        Report.objects.filter(
-            user=user_profile,
-            report_type="daily"
-        )
-        .order_by("-reference_date")  # 🔥 only recent 7 days
+    # ✅ 2. BASE QUERY (UNCHANGED)
+    reports = Report.objects.filter(
+        user=user_profile,
+        report_type="daily"
     )
+
+    # 🔥 NEW: apply filter only if provided
+    if month and year:
+        reports = reports.filter(
+            reference_date__month=int(month),
+            reference_date__year=int(year)
+        )
+
+    reports = reports.order_by("-reference_date")[:31]  # 🔥 safe cap
 
     data = []
 
@@ -1062,13 +1173,11 @@ def get_daily_reports(request):
             file_path = file_path[len("media/"):]
 
         try:
-            # ❌ REMOVE exists() → extra S3 call
             with default_storage.open(file_path, "rb") as f:
                 raw = f.read()
 
             content = safe_decrypt(raw)
 
-            # fallback
             if not content or not content.strip():
                 content = raw.decode("utf-8", errors="ignore")
 
@@ -1084,8 +1193,7 @@ def get_daily_reports(request):
             "status": report.status or "final"
         })
 
-    # ✅ 3. CACHE RESULT
-    cache.set(cache_key, data, timeout=300)  # 5 minutes
+    cache.set(cache_key, data, timeout=300)
 
     return JsonResponse(data, safe=False)
 
@@ -1094,7 +1202,11 @@ def get_daily_reports(request):
 @login_required
 def get_monthly_reports(request):
     user = request.user
-    cache_key = f"monthly_reports_{user.id}"
+
+    # 🔥 NEW
+    year = request.GET.get("year")
+
+    cache_key = f"monthly_reports_{user.id}_{year}"
 
     # ✅ 1. CACHE CHECK
     cached = cache.get(cache_key)
@@ -1103,14 +1215,17 @@ def get_monthly_reports(request):
 
     user_profile = user.profile
 
-    # ✅ 2. LIMIT REPORTS (no need to load all months)
-    reports = (
-        Report.objects.filter(
-            user=user_profile,
-            report_type="monthly"
-        )
-        .order_by("-reference_date")[:6]   # 🔥 last 6 months
+    # ✅ BASE QUERY
+    reports = Report.objects.filter(
+        user=user_profile,
+        report_type="monthly"
     )
+
+    # 🔥 NEW: filter by year
+    if year:
+        reports = reports.filter(reference_date__year=int(year))
+
+    reports = reports.order_by("-reference_date")[:12]  # 🔥 12 months max
 
     response_data = []
 
@@ -1122,7 +1237,6 @@ def get_monthly_reports(request):
             file_path = file_path[len("media/"):]
 
         try:
-            # ❌ REMOVE exists() → extra S3 hit
             with default_storage.open(file_path, "rb") as f:
                 raw = f.read()
 
@@ -1143,8 +1257,7 @@ def get_monthly_reports(request):
             "status": report.status
         })
 
-    # ✅ 3. CACHE RESULT
-    cache.set(cache_key, response_data, timeout=600)  # 10 minutes
+    cache.set(cache_key, response_data, timeout=600)
 
     return JsonResponse(response_data, safe=False)
 
@@ -1571,8 +1684,7 @@ def get_journal_by_date(request):
 @login_required
 def get_missed_days(request):
     try:
-        user_profile = UserProfile.objects.get(user=request.user)
-
+        user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
         today = timezone.localdate()
         week_start = today - timedelta(days=today.weekday())
 
@@ -2002,3 +2114,53 @@ def profile_completion_status(request):
     user_profile = request.user.profile
     data = calculate_profile_completion(user_profile)
     return JsonResponse(data)
+
+
+@csrf_exempt
+@login_required
+def community_poll(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    data = json.loads(request.body)
+    choice = data.get("interested")  # True / False
+
+    if choice is None:
+        return JsonResponse({"error": "Invalid choice"}, status=400)
+
+    user = request.user
+
+    obj, created = CommunityInterest.objects.get_or_create(user=user)
+
+    # 🔥 Allow update instead of blocking
+    obj.is_interested = choice
+    obj.save()
+
+    return JsonResponse({
+        "success": True,
+        "updated": not created
+    })
+
+
+@login_required
+def community_poll_stats(request):
+    total = CommunityInterest.objects.count()
+    interested = CommunityInterest.objects.filter(is_interested=True).count()
+
+    return JsonResponse({
+        "total_votes": total,
+        "interested_votes": interested
+    })
+
+@login_required
+def community_poll_status(request):
+    try:
+        obj = CommunityInterest.objects.get(user=request.user)
+        return JsonResponse({
+            "voted": True,
+            "interested": obj.is_interested
+        })
+    except CommunityInterest.DoesNotExist:
+        return JsonResponse({
+            "voted": False
+        })

@@ -368,32 +368,44 @@ document.addEventListener("DOMContentLoaded", () => {
     /* DAILY REPORTS */
     /* ============================= */
 
-    async function loadDailyReports(){
+    async function loadDailyReports() {
 
         const container = document.getElementById("dailyTiles");
         if (!container) return;
 
-        // ✅ SHOW LOADING INSTEAD OF EMPTY
         container.innerHTML = "<p>Loading reports...</p>";
 
-        try{
-            const response = await fetch("/api/reports/daily/");
+        const monthEl = document.getElementById("monthFilter-dailyCalendarBar");
+        const yearEl = document.getElementById("yearFilter-dailyCalendarBar");
+
+        let url = "/api/reports/daily/";
+
+        if (monthEl && yearEl) {
+            const month = parseInt(monthEl.value);
+            const year = parseInt(yearEl.value);
+
+            if (!isNaN(month) && !isNaN(year)) {
+                url += `?month=${month + 1}&year=${year}`; // 🔥 FIX (same as blogs)
+            }
+        }
+
+        try {
+            const response = await fetch(url);
             const data = await response.json();
 
             dailyReportsCache = data;
 
-            if(!data || data.length === 0){
+            if (!data || data.length === 0) {
                 container.innerHTML = "<p>No daily reports available.</p>";
                 return;
             }
 
-            // ✅ populate filters AFTER data
-            populateFilters("dailyCalendarBar", dailyReportsCache);
+            container.innerHTML = "";
+            data.forEach(report => {
+                container.appendChild(createReportTile(report));
+            });
 
-            // ✅ render properly
-            filterDailyReports();
-
-        } catch(err){
+        } catch (err) {
             console.error("Daily reports error:", err);
             container.innerHTML = "<p>Error loading daily reports.</p>";
         }
@@ -404,70 +416,94 @@ document.addEventListener("DOMContentLoaded", () => {
     /* MONTHLY REPORTS */
     /* ============================= */
 
-    async function loadMonthlyReports(){
+    async function loadMonthlyReports() {
 
         const container = document.getElementById("monthlyTiles");
         if (!container) return;
 
-        // ✅ LOADING STATE
         container.innerHTML = "<p>Loading reports...</p>";
 
-        try{
-            const response = await fetch("/api/reports/monthly/");
+        const yearEl = document.getElementById("yearFilter-monthlyCalendarBar");
+
+        let url = "/api/reports/monthly/";
+
+        if (yearEl) {
+            const year = parseInt(yearEl.value);
+            if (!isNaN(year)) {
+                url += `?year=${year}`;
+            }
+        }
+
+        try {
+            const response = await fetch(url);
             const data = await response.json();
 
             monthlyReportsCache = data;
 
-            if(!data || data.length === 0){
+            if (!data || data.length === 0) {
                 container.innerHTML = "<p>No monthly reports available.</p>";
                 return;
             }
 
-            populateFilters("monthlyCalendarBar", monthlyReportsCache);
+            container.innerHTML = "";
+            data.forEach(report => {
+                container.appendChild(createReportTile(report));
+            });
 
-            filterMonthlyReports();
-
-        } catch(err){
+        } catch (err) {
             console.error("Monthly reports error:", err);
             container.innerHTML = "<p>Error loading monthly reports.</p>";
         }
     }
 
-    setTimeout(() => {
-        // console.log("🔥 Initial report load triggered");
+    // 🔥 CLEAN INIT (NO setTimeout)
 
-        loadDailyReports();
-        loadMonthlyReports();
+    (async function initReports() {
 
-        setTimeout(() => {
-            // console.log("📅 Initializing calendar filter");
+        // STEP 1: CREATE FILTERS FIRST
+        createCalendarFilter("dailyCalendarBar", "full");
+        createCalendarFilter("monthlyCalendarBar", "year-only");
 
-            // 🔥 CREATE FIRST
-            createCalendarFilter("dailyCalendarBar", "full");
-            createCalendarFilter("monthlyCalendarBar", "year-only");
+        // STEP 2: SET DEFAULT VALUES
+        const today = new Date();
 
-            // 🔥 THEN populate (after filters exist)
-            populateFilters("dailyCalendarBar", dailyReportsCache);
-            populateFilters("monthlyCalendarBar", monthlyReportsCache); // ✅ ADD THIS
+        const monthEl = document.getElementById("monthFilter-dailyCalendarBar");
+        const yearEl = document.getElementById("yearFilter-dailyCalendarBar");
 
-            // listeners...
-            document.getElementById("monthFilter-dailyCalendarBar")
-                ?.addEventListener("change", filterDailyReports);
+        if (monthEl && yearEl) {
+            monthEl.value = today.getMonth();   // 0–11
+            yearEl.value = today.getFullYear();
+        }
 
-            document.getElementById("yearFilter-dailyCalendarBar")
-                ?.addEventListener("change", filterDailyReports);
+        // STEP 3: LOAD DATA (filters exist now)
+        await Promise.all([
+            loadDailyReports(),
+            loadMonthlyReports()
+        ]);
 
+        // STEP 4: POPULATE FILTERS
+        populateFilters("dailyCalendarBar", dailyReportsCache);
+        populateFilters("monthlyCalendarBar", monthlyReportsCache);
 
-            document.getElementById("yearFilter-monthlyCalendarBar")
-                ?.addEventListener("change", filterMonthlyReports);
+        // 🔥 FIX: re-apply selected month/year AFTER populate overrides
+        if (monthEl && yearEl) {
+            const today = new Date();
+            monthEl.value = today.getMonth();
+            yearEl.value = today.getFullYear();
+        }
 
-            // apply filters
-            filterDailyReports();
-            filterMonthlyReports();
+        // 🔥 FINAL LOAD (now filters are correct)
+        await loadDailyReports();
+        await loadMonthlyReports();
 
-        }, 600);
+        // STEP 5: ATTACH LISTENERS
+        monthEl?.addEventListener("change", loadDailyReports);
+        yearEl?.addEventListener("change", loadDailyReports);
 
-    }, 300);
+        document.getElementById("yearFilter-monthlyCalendarBar")
+            ?.addEventListener("change", loadMonthlyReports);
+
+    })();
 
 
 
@@ -491,8 +527,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let message = "Complete your profile information";
 
+        // 🔥 Button controls
+        let showSettings = true;
+        let showGoalsheet = false;
+
         if (data.missing.goalsheet) {
             message += " and update your goalsheet";
+            showGoalsheet = true;
         }
 
         popup.innerHTML = `
@@ -507,11 +548,24 @@ document.addEventListener("DOMContentLoaded", () => {
                     ${data.percent}% complete
                 </div>
 
-                <button id="closeCompletion">Close</button>
+                <div class="completion-actions">
+                    ${showSettings ? `<button id="goSettings">Go to Settings</button>` : ""}
+                    ${showGoalsheet ? `<button id="goGoalsheet">Go to Goalsheet</button>` : ""}
+                    <button id="closeCompletion">Close</button>
+                </div>
             </div>
         `;
 
         document.body.appendChild(popup);
+
+        // 🔥 Navigation handlers
+        document.getElementById("goSettings")?.addEventListener("click", () => {
+            window.location.href = "/settings/";
+        });
+
+        document.getElementById("goGoalsheet")?.addEventListener("click", () => {
+            window.location.href = "/goalsheet/";
+        });
 
         document.getElementById("closeCompletion").onclick = () => {
             popup.remove();

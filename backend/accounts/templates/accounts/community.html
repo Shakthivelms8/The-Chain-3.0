@@ -1,35 +1,103 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <title>Community | The-Chain</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Community</title>
-    <link rel="stylesheet" type="text/css" href="styling/community.css">
+    <link rel="stylesheet" type="text/css" href="{% static 'accounts/css/community.css' %}?v={% now 'U' %}">
 </head>
 <body>
-    <div class="header">
-        <h1 id="typing-text"></h1>
-        <a href="home.html" class="back-link">← Back to Home</a>
-    </div>    
 
-    <div class="community-container">
-        <div class="tile" id="news-tile">
-            <h2>Community News</h2>
-        </div>
-
-        <!-- Vertical News Marquee (Initially Hidden) -->
-        <div id="news-container">
-            <div id="news-marquee"></div>
-        </div>
-        
-        <div class="tile" id="join-tile">
-            <h2>Join the Community</h2>
-        </div>
-
-        <!-- Slim glowing Sign-in tile -->
-        <div class="sign-in-tile" id="signin-tile">Not a stranger? Sign-in</div>
+    <!-- 🔙 Back -->
+    <div class="top-bar">
+        <a href="/dashboard/" class="back-btn">← Dashboard</a>
     </div>
 
-    <script src="scripts/community.js"></script>
+    <!-- 🌌 HERO -->
+    <section class="hero">
+        <div class="box">
+            <div class="eclipse"></div>
+
+            <div class="app-name">Community</div>
+
+            <h1>A World That Understands You</h1>
+
+            <p class="sub">
+                Step beyond your own thoughts and into a space where people think, feel,
+                and grow in ways similar to you.
+            </p>
+
+            <div class="buttons">
+                <button class="btn bronze">Join Community</button>
+                <button class="btn outline">Learn More</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🧭 FLOW -->
+    <section>
+        <div class="box">
+            <h2>How It Works</h2>
+
+            <div class="flow">
+                <div class="step">
+                    <h3>1. Share</h3>
+                    <p>Publish your journals or thoughts when you're ready.</p>
+                </div>
+
+                <div class="step">
+                    <h3>2. Connect</h3>
+                    <p>You are matched with people who truly relate.</p>
+                </div>
+
+                <div class="step">
+                    <h3>3. Grow</h3>
+                    <p>Build meaningful connections and evolve together.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🧠 FEATURES -->
+    <section>
+        <div class="box">
+            <h2>What Makes It Different</h2>
+
+            <div class="features">
+                <div>
+                    <h3>🧠 Intelligent Matching</h3>
+                    <p>Your journey defines who you meet — not randomness.</p>
+                </div>
+
+                <div>
+                    <h3>🔒 Intentional Interaction</h3>
+                    <p>No noise. Communication begins only when both sides choose.</p>
+                </div>
+
+                <div>
+                    <h3>🌱 Shared Growth</h3>
+                    <p>This space is built for reflection, not distraction.</p>
+                </div>
+
+                <div>
+                    <h3>📝 Expression</h3>
+                    <p>Speak freely — your thoughts have a place here.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="poll-placeholder">
+        <div class="box">
+            <h2>Community Pulse</h2>
+            <p>Polls will appear here soon. Your voice will shape this space.</p>
+        </div>
+    </section>
+
+    <!-- ✅ JS FILE (ADD THIS) -->
+    <script src="{% static 'accounts/js/community.js' %}?v={% now 'U' %}"></script>
+
 </body>
 </html>

@@ -17,7 +17,20 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+# 👇 ADD THESE TWO IMPORTS
+from django.views.generic import RedirectView
+from django.contrib.staticfiles.storage import staticfiles_storage
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('accounts.urls')),  # Include accounts app URLs
+    path('', include('accounts.urls')),
+
+    # 👇 ADD THIS BLOCK
+    path(
+        "sitemap.xml",
+        RedirectView.as_view(
+            url=staticfiles_storage.url("sitemap.xml"),
+            permanent=False
+        ),
+    ),
 ]

@@ -743,6 +743,118 @@ button:not(.disabled-btn):hover {
 
 }
 
+
+.completion-popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 9999;
+}
+
+.completion-box {
+    background: linear-gradient(145deg, #111614, #0f1412);
+    padding: 30px 40px;
+    border-radius: 16px;
+    text-align: center;
+
+    box-shadow: 0 0 25px rgba(139,174,141,0.2);
+}
+
+.completion-box h2 {
+    color: #8BAE8D;
+}
+
+.completion-progress {
+    margin: 15px 0;
+    font-size: 1.2rem;
+}
+
+#closeCompletion {
+    background: transparent;
+    border: 1px solid #8BAE8D;
+    color: #8BAE8D;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.install-btn {
+    margin-left: auto;
+    margin-right: 15px;
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: 50%;
+    border: 1px solid #8BAE8D;
+
+    background: rgba(139,174,141,0.08);
+    color: #8BAE8D;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    font-size: 16px;
+
+    transition: all 0.25s ease;
+}
+
+/* 🔥 glow effect */
+.install-btn:hover {
+    box-shadow: 0 0 12px rgba(139,174,141,0.6);
+    background: rgba(139,174,141,0.2);
+}
+
+
+.sidebar-install-btn {
+    width: 90%;
+    margin-top: 20px;
+    padding: 10px;
+
+    border: 1px solid #8BAE8D;
+    border-radius: 8px;
+
+    background: rgba(139,174,141,0.08);
+    color: #8BAE8D;
+
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+
+    transition: all 0.25s ease;
+}
+
+/* glow */
+.sidebar-install-btn:hover {
+    background: rgba(139,174,141,0.2);
+    box-shadow: 0 0 10px rgba(139,174,141,0.5);
+}
+
+/* 🔥 Hide sidebar content when collapsed */
+#sidebar:not(.expanded) #sidebar-nav {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#sidebar.expanded #sidebar-nav {
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+
+/* Hide install button inside PWA immediately */
+@media (display-mode: standalone) {
+    #install-app-btn {
+        display: none !important;
+    }
+}
 /* ===== MOBILE OPTIMIZATION (FINAL + SIDEBAR FIX) ===== */
 @media (max-width: 768px) {
 

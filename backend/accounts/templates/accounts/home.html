@@ -2,16 +2,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0b1412">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Chain</title>
+    <title>The-Chain | AI Journal for Self Awareness</title>
+
+    <meta name="description" content="A private AI-powered journal that helps you understand your thoughts, emotions, and behavior patterns over time.">
     
     <link rel="icon" href="{% static 'accounts/icons/favicon2.svg' %}" type="image/svg+xml">
     <link rel="alternate icon" href="{% static 'accounts/icons/favicon2.png' %}">
     <link rel="stylesheet" href="{% static 'accounts/css/base.css' %}">
     <link rel="stylesheet" href="{% static 'accounts/css/home.css' %}?v={% now 'U' %}">
-    <script defer src="{% static 'accounts/js/home.js' %}?v={% now 'U' %}"></script>
-</head>
+    <script type="module" src="{% static 'accounts/js/home.js' %}?v={% now 'U' %}"></script></head>
 
 <body>
 
@@ -34,7 +37,11 @@
     <div class="buttons">
         <button class="btn bronze" onclick="location.href='/register/'">Begin</button>
         <button class="btn outline" onclick="location.href='/signin/'">Continue</button>
-    </div>
+        <button class="btn outline" onclick="openLearnMore()">Learn More</button>    </div>
+        <!-- 🆕 INSTALL BUTTON -->
+        <button id="install-app-btn" class="btn outline">
+            Install App
+        </button>
 </section>
 
 
@@ -104,6 +111,102 @@
         The Chain organizes your data over time so you can
         measure progress, consistency, and behavioral change.
     </p>
+</section>
+
+
+<!-- LEARN MORE MODAL -->
+<!-- LEARN MORE MODAL -->
+<div id="learnMoreModal" class="modal hidden">
+    <div class="modal-content box">
+
+        <span class="close" onclick="closeLearnMore()">&times;</span>
+
+        {% include 'accounts/learn_more.html' %}
+
+    </div>
+</div>
+
+{% load static %}
+
+<!-- CONTACT MODAL -->
+<div id="contactModal" class="modal hidden">
+    <div class="modal-content box">
+
+        <span class="close" onclick="closeContactModal()">&times;</span>
+
+        <h2>Contact</h2>
+
+        <div class="contact-items">
+
+            <!-- GMAIL -->
+            <a href="mailto:shakthivel2k10@gmail.com" class="contact-item">
+                <img src="{% static 'accounts/icons/icons8-gmail.svg' %}" alt="Gmail">
+                <span>shakthivel2k10@gmail.com</span>
+            </a>
+
+            <!-- LINKEDIN -->
+            <a href="https://www.linkedin.com/in/shakthi-vel-a36a141b9" 
+               target="_blank" 
+               class="contact-item">
+                <img src="{% static 'accounts/icons/linkedin-svgrepo-com.svg' %}" alt="LinkedIn">
+                <span>LinkedIn</span>
+            </a>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- INSTALL MODAL -->
+<div id="installModal" class="modal hidden">
+    <div class="modal-content box">
+
+        <span class="close" onclick="closeInstallModal()">&times;</span>
+
+        <h2>Install The Chain</h2>
+
+        <p style="margin-top:10px;">
+            Add The Chain to your device for a distraction-free journaling experience.
+        </p>
+
+        <div id="install-instructions" style="margin-top:20px; text-align:left;"></div>
+
+    </div>
+</div>
+
+<section class="closing box">
+
+    <h2>
+        Start understanding your patterns.
+    </h2>
+
+    <p>
+        It takes a few minutes a day — and over time, it adds up to clarity,
+        consistency, and real insight into how you think and act.
+    </p>
+
+    <div class="closing-buttons">
+        <button class="btn bronze" onclick="location.href='/register/'">
+            Try The Chain
+        </button>
+
+        <button class="btn outline" onclick="location.href='/signin/'">
+            Continue
+        </button>
+    </div>
+
+</section>
+
+<section class="contact-minimal">
+
+    <p class="contact-line">
+        Feel free to reach out.
+    </p>
+
+    <button class="contact-link" onclick="openContactModal()">
+        Contact →
+    </button>
+
 </section>
 
 </body>

@@ -1,9 +1,9 @@
-// console.log("✅ JavaScript file loaded successfully!");
+console.log("✅ JavaScript file loaded successfully!");
 const USE_BACKEND_OTP = true;
 
 // GOOGLE SIGN-IN
 window.handleCredentialResponse = function(response) {
-    // console.log("🔥 Google callback triggered");
+    console.log("🔥 Google callback triggered");
 
     fetch("/api/google-signin/", {
         method: "POST",
@@ -17,7 +17,7 @@ window.handleCredentialResponse = function(response) {
     })
     .then(res => res.json())
     .then(data => {
-        // console.log("✅ Backend response:", data);
+        console.log("✅ Backend response:", data);
 
         if (data.status === "success") {
             window.location.href = data.redirect;
@@ -63,7 +63,7 @@ async function sendOtpBackend(email) {
             })
         });
 
-        // console.log("✅ Backend OTP sent");
+        console.log("✅ Backend OTP sent");
 
     } catch (err) {
         console.error("❌ Backend OTP failed:", err);
@@ -267,7 +267,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const email = Email.value.trim();
         const username = usernameInput.value.trim();
         const password = passwordInput.value.trim();
-        const phoneNumber = document.getElementById("phone").value.trim();
 
         try {
             const response = await fetch("/api/register/", {
@@ -276,7 +275,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Content-Type": "application/json",
                     "X-CSRFToken": csrftoken
                 },
-                body: JSON.stringify({ fullName, email, username, password, phoneNumber })
+                body: JSON.stringify({ fullName, email, username, password })
             });
 
             const result = await response.json();
@@ -421,7 +420,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // GOOGLE SIGN-IN
 window.handleCredentialResponse = function(response) {
-    // console.log("🔥 Google callback triggered");
+    console.log("🔥 Google callback triggered");
 
     fetch("/api/google-signin/", {
         method: "POST",
@@ -435,7 +434,7 @@ window.handleCredentialResponse = function(response) {
     })
     .then(res => res.json())
     .then(data => {
-        // console.log("✅ Backend response:", data);
+        console.log("✅ Backend response:", data);
 
         if (data.status === "success") {
             window.location.href = data.redirect;

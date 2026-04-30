@@ -1,0 +1,355 @@
+/* ===== BASE ===== */
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #0A0E0C;
+    color: #DCDCDC;
+}
+
+/* Sections (TIGHTENED) */
+section {
+    padding: 30px 20px;
+    max-width: 900px;
+    margin: 10px auto;
+    text-align: center;
+}
+
+/* BOX STYLE */
+.box {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 22px;
+    background: rgba(255,255,255,0.02);
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+/* ===== TOP BAR ===== */
+.top-bar {
+    padding: 15px 25px;
+}
+
+.back-btn {
+    text-decoration: none;
+    color: #8BAE8D;
+    font-size: 0.9rem;
+    transition: 0.3s;
+}
+
+.back-btn:hover {
+    color: #C7F9CC;
+}
+
+/* ===== HERO ===== */
+.hero {
+    margin-top: 20px;
+}
+
+.eclipse {
+    width: 60px;
+    height: 60px;
+    border: 2px solid #8BAE8D;
+    border-radius: 50%;
+    margin: 0 auto 15px;
+    animation: breathe 6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0% { box-shadow: 0 0 8px rgba(139,174,141,0.2); }
+    50% { box-shadow: 0 0 25px rgba(139,174,141,0.4); }
+    100% { box-shadow: 0 0 8px rgba(139,174,141,0.2); }
+}
+
+.hero h1 {
+    font-size: 2rem;
+    font-weight: 400;
+    margin-bottom: 10px;
+}
+
+.sub {
+    margin: 10px 0 15px;
+    color: #A8B2A5;
+    font-size: 0.95rem;
+}
+
+/* ===== BUTTONS ===== */
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: 0.3s;
+}
+
+.btn.bronze {
+    background: #C49B66;
+    color: #0A0E0C;
+    border: none;
+}
+
+.btn.bronze:hover {
+    opacity: 0.9;
+}
+
+.btn.outline {
+    border: 1px solid #8BAE8D;
+    background: transparent;
+    color: #DCDCDC;
+}
+
+.btn.outline:hover {
+    background: rgba(139,174,141,0.1);
+}
+
+/* ===== FLOW ===== */
+.flow {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.step {
+    width: 200px;
+}
+
+.step h3 {
+    color: #8BAE8D;
+    margin-bottom: 6px;
+}
+
+/* ===== FEATURES ===== */
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.features h3 {
+    color: #8BAE8D;
+    margin-bottom: 6px;
+}
+
+/* ===== TEXT ===== */
+h2 {
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+p {
+    color: #A8B2A5;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.app-name {
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    color: #8BAE8D;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+}
+
+/* ===== EXTRA POLISH (OPTIONAL BUT NICE) ===== */
+section:first-of-type {
+    margin-top: 0;
+}
+
+/* ===== MODAL ===== */
+#communityModal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    backdrop-filter: blur(4px);
+}
+
+.community-modal-box {
+    background: #0A0E0C;
+    border: 1px solid rgba(139,174,141,0.2);
+    border-radius: 12px;
+    padding: 25px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 0 20px rgba(139,174,141,0.15);
+}
+
+.community-modal-box h2 {
+    margin-bottom: 15px;
+    color: #8BAE8D;
+}
+
+.community-modal-box p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+.community-modal-box .highlight {
+    color: #C7F9CC;
+    font-weight: 500;
+}
+
+/* Close button */
+.close-btn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: #8BAE8D;
+    cursor: pointer;
+}
+
+.poll-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.poll-box {
+    background: #0A0E0C;
+    border: 1px solid rgba(139,174,141,0.2);
+    padding: 25px;
+    border-radius: 12px;
+    max-width: 400px;
+    text-align: center;
+}
+
+.poll-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 768px) {
+
+    /* Sections tighter */
+    section {
+        padding: 20px 15px;
+        margin: 8px auto;
+    }
+
+    /* Box spacing */
+    .box {
+        padding: 18px;
+    }
+
+    /* Top bar */
+    .top-bar {
+        padding: 12px 15px;
+    }
+
+    .back-btn {
+        font-size: 0.85rem;
+    }
+
+    /* HERO */
+    .hero h1 {
+        font-size: 1.6rem;
+        line-height: 1.3;
+    }
+
+    .sub {
+        font-size: 0.85rem;
+    }
+
+    .app-name {
+        font-size: 1.1rem;
+    }
+
+    .eclipse {
+        width: 50px;
+        height: 50px;
+    }
+
+    /* BUTTONS → STACK */
+    .buttons {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 10px;
+        font-size: 0.9rem;
+    }
+
+    /* FLOW → STACK */
+    .flow {
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .step {
+        width: 100%;
+        max-width: 260px;
+    }
+
+    /* FEATURES → SINGLE COLUMN */
+    .features {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    /* TEXT */
+    p {
+        font-size: 0.85rem;
+    }
+
+    h2 {
+        font-size: 1.2rem;
+    }
+
+    /* ===== MODAL ===== */
+    .community-modal-box {
+        width: 92%;
+        max-height: 85vh;
+        padding: 20px;
+    }
+
+    .community-modal-box h2 {
+        font-size: 1.2rem;
+    }
+
+    .community-modal-box p {
+        font-size: 0.85rem;
+    }
+
+    /* ===== POLL MODAL ===== */
+    .poll-box {
+        width: 90%;
+        padding: 20px;
+    }
+
+    .poll-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .poll-actions .btn {
+        width: 100%;
+    }
+}

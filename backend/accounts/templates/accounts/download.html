@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Download The Chain</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- PWA -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0b1412">
+
+    <style>
+        body {
+            background: #0b1412;
+            color: #cfe9d5;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .install-btn {
+            padding: 14px 24px;
+            background: #1a2a25;
+            border: 1px solid #3c5c50;
+            color: #cfe9d5;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .install-btn:hover {
+            background: #2b443a;
+            box-shadow: 0 0 10px rgba(139,174,141,0.4);
+        }
+    </style>
+</head>
+<body>
+
+<h1>Download The Chain</h1>
+
+<button id="install-app-btn" class="install-btn">
+    Install App
+</button>
+
+<button onclick="window.location.href='/'" class="install-btn">
+    Go to Home
+</button>
+
+<script type="module" src="{% static 'accounts/js/download.js' %}"></script>
+
+</body>
+</html>

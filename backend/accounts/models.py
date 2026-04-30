@@ -30,7 +30,6 @@ def library_file_path(instance, filename):
 # 👤 CUSTOM USER
 # -----------------------------------------
 class CustomUser(AbstractUser):
-    phone_number = models.CharField(max_length=15, blank=True, null=True)
 
     groups = models.ManyToManyField(
         Group,
@@ -67,7 +66,6 @@ class UserProfile(models.Model):
     username = models.CharField(max_length=150)
     dob = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=20, null=True, blank=True)
-    phone_number = models.CharField(max_length=20, null=True, blank=True)
     address = models.TextField(null=True, blank=True)
 
     profile_picture = models.ImageField(upload_to=profile_pic_path, blank=True, null=True)
@@ -190,3 +188,37 @@ class OTP(models.Model):
 
     def __str__(self):
         return f"{self.email} | {self.purpose}"
+
+
+class CommunityInterest(models.Model):
+    user = models.OneToOneField(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name="community_interest"
+    )
+    is_interested = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class DailyAIUsage(models.Model):
+    user = models.ForeignKey(
+        'accounts.CustomUser',
+        on_delete=models.CASCADE,
+        related_name="daily_ai_usage"
+    )
+
+    date = models.DateField(default=timezone.localdate)
+
+    rephrase_count = models.PositiveIntegerField(default=0)
+    goalsheet_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ('user', 'date')
+        indexes = [
+            models.Index(fields=['user', 'date']),  # 🔥 performance boost
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.user.username} | {self.date} | "
+            f"Rephrase: {self.rephrase_count}, Goalsheet: {self.goalsheet_count}"
+        )

@@ -66,10 +66,7 @@
                 <input type="email" id="email" value="{{ email }}" disabled />
             </div>
 
-            <div class="form-group">
-                <label>Phone Number</label>
-                <input type="text" id="phone-number" value="{{ phone_number }}" disabled />
-            </div>
+
 
             <div class="button-group">
                 <button type="button" id="edit-btn">Edit</button>
@@ -178,7 +175,6 @@
 window.USERNAME = "{{ username|escapejs }}";
 window.FULL_NAME = "{{ full_name|escapejs }}";
 window.EMAIL = "{{ email|escapejs }}";
-window.PHONE_NUMBER = "{{ phone_number|escapejs }}";
 window.PROFILE_PICTURE = "{{ profile_picture|escapejs }}";
 </script>
 

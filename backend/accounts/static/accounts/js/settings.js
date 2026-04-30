@@ -10,13 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const fullNameInput = document.getElementById('full-name');
         const usernameInput = document.getElementById('username');
         const emailInput = document.getElementById('email');
-        const phoneInput = document.getElementById('phone-number');
         const profilePicPreview = document.getElementById('profile-pic-preview');
 
         if (fullNameInput) fullNameInput.value = profile.full_name || '';
         if (usernameInput) usernameInput.value = profile.username || '';
         if (emailInput) emailInput.value = profile.email || '';
-        if (phoneInput) phoneInput.value = profile.phone_number || '';
 
         // Fallback avatar
         const fallbackUrl = `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(profile.username)}&backgroundColor=1A2320`;
@@ -36,7 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
         username: window.USERNAME || '',
         full_name: window.FULL_NAME || '',
         email: window.EMAIL || '',
-        phone_number: window.PHONE_NUMBER || '',
         profile_picture: window.PROFILE_PICTURE || ''
     };
 

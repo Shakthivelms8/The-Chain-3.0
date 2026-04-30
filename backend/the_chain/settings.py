@@ -21,6 +21,7 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [
     "thechain.site",
     "www.thechain.site",
+    "172.235.5.96",
 ]
 
 GOOGLE_CLIENT_ID = "686980473368-co52ljkndl3jrd9a1iekgf8t1oftmv05.apps.googleusercontent.com"

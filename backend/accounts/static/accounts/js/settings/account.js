@@ -20,14 +20,13 @@ let originalValues = {};  // Track initial field values
 
 function initAccountEdit() {
   const usernameInput = document.getElementById('username');
-  const phoneInput = document.getElementById('phone-number');
   const usernameFeedback = document.getElementById('username-feedback');
 
   const saveBtn = document.getElementById('save-btn');
   const editBtn = document.getElementById('edit-btn');
   const cancelBtn = document.getElementById('cancel-btn');
 
-  const editableFields = ['username', 'phone-number'];
+  const editableFields = ['username'];
   let usernameCheckTimeout;
 
   // Store original values
@@ -241,7 +240,7 @@ async function handleAccountSave(e) {
   }
 
   const updatedData = {};
-  const editableFields = ['username', 'phone-number'];
+  const editableFields = ['username'];
 
   editableFields.forEach(id => {
     const el = document.getElementById(id);
@@ -283,7 +282,7 @@ async function handleAccountSave(e) {
     const editBtn = document.getElementById('edit-btn');
     const cancelBtn = document.getElementById('cancel-btn');
 
-    ['username', 'phone-number'].forEach(id => {
+    ['username'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.disabled = true;
     });

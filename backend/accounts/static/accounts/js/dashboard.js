@@ -110,9 +110,6 @@ async function initDashboard() {
     const emailEl = document.getElementById("email-display");
     if (emailEl) emailEl.textContent = profile.email || "";
 
-    // Phone number display
-    const phoneEl = document.getElementById("phone-display");
-    if (phoneEl) phoneEl.textContent = profile.phone_number || "";
 }
 
 // === Profile Dropdown ===
@@ -147,6 +144,9 @@ document.addEventListener("click", (event) => {
 
 
 document.addEventListener("DOMContentLoaded", () => {
+
+    checkProfileCompletionPopup(); // 🔥 ADD THIS HERE
+
 
     const isMobile = window.innerWidth <= 768;
 
@@ -621,24 +621,46 @@ startJournalingBtn?.addEventListener("click", async () => {
             if (!userText) return alert("Please enter some text before clicking Rephrase.");
 
             statusMsg.textContent = "Rephrasing with AI...";
+            aiRephraseBtn.disabled = true;
+
             try {
                 const response = await fetch("/api/rephrase/", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ text: userText }),
                 });
+
+                const data = await response.json();
+
                 if (response.ok) {
-                    const data = await response.json();
                     originalText = journalTextArea.value;
                     journalTextArea.value = data.rephrased || "";
                     undoBtn.style.display = "inline-block";
-                    statusMsg.textContent = "Rephrased successfully. Please review before saving";
+
+                    statusMsg.textContent =
+                        `Rephrased ✓ (${data.remaining} left today)`;
+
+                    if (data.remaining === 0) {
+                        aiRephraseBtn.disabled = true;
+                        aiRephraseBtn.textContent = "Limit Reached";
+                    } else {
+                        aiRephraseBtn.disabled = false;
+                        aiRephraseBtn.textContent = `AI Rephrase (${data.remaining})`;
+                    }
+
+                } else if (data.limit_reached) {
+                    statusMsg.textContent = "Daily limit reached (3/day)";
+                    aiRephraseBtn.disabled = true;
+                    aiRephraseBtn.textContent = "Limit Reached";
                 } else {
                     statusMsg.textContent = "Error: Failed to rephrase.";
+                    aiRephraseBtn.disabled = false;
                 }
+
             } catch (err) {
                 console.error(err);
                 statusMsg.textContent = "Network error.";
+                aiRephraseBtn.disabled = false;
             }
         });
 
@@ -1043,3 +1065,67 @@ function closeMobileJournal() {
 /* INIT */
 document.addEventListener("DOMContentLoaded", initMobileJournal);
 
+    async function checkProfileCompletionPopup() {
+        try {
+            const res = await fetch("/api/profile-completion/");
+            const data = await res.json();
+
+            if (!data.is_complete) {
+                showCompletionPopup(data);
+            }
+
+        } catch (err) {
+            console.error("Popup check failed:", err);
+        }
+    }
+
+    function showCompletionPopup(data) {
+        const popup = document.createElement("div");
+        popup.className = "completion-popup";
+
+        let message = "Complete your profile information";
+
+        // 🔥 Button controls
+        let showSettings = true;
+        let showGoalsheet = false;
+
+        if (data.missing.goalsheet) {
+            message += " and update your goalsheet";
+            showGoalsheet = true;
+        }
+
+        popup.innerHTML = `
+            <div class="completion-box">
+                <h2>Complete Your Profile</h2>
+
+                <p>
+                    For better insights, please ${message}.
+                </p>
+
+                <div class="completion-progress">
+                    ${data.percent}% complete
+                </div>
+
+                <div class="completion-actions">
+                    ${showSettings ? `<button id="goSettings">Go to Settings</button>` : ""}
+                    ${showGoalsheet ? `<button id="goGoalsheet">Go to Goalsheet</button>` : ""}
+                    <button id="closeCompletion">Close</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(popup);
+
+        // 🔥 Navigation handlers
+        document.getElementById("goSettings")?.addEventListener("click", () => {
+            window.location.href = "/settings/";
+        });
+
+        document.getElementById("goGoalsheet")?.addEventListener("click", () => {
+            window.location.href = "/goalsheet/";
+        });
+
+        document.getElementById("closeCompletion").onclick = () => {
+            popup.remove();
+        };
+    }

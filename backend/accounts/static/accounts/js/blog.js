@@ -50,12 +50,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectedMonth = parseInt(monthSelect.value);
         const selectedYear = parseInt(yearSelect.value);
 
-        const filtered = allBlogs.filter(blog => {
-            const d = new Date(blog.date);
-            return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
-        });
+        // 🔥 GUARD
+        if (isNaN(selectedMonth) || isNaN(selectedYear)) {
+            console.warn("Invalid month/year, skipping fetch");
+            return;
+        }
 
-        renderBlogs(filtered);
+        // 🔥 call backend instead of filtering locally
+        fetchBlogs(selectedMonth, selectedYear);
     }
 
     function setDefaultMonth() {
@@ -93,12 +95,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Fetch blogs from backend
-    async function fetchBlogs() {
+    async function fetchBlogs(month = null, year = null) {
         try {
             loadingSpinner.style.display = "block";
             noBlogsMessage.style.display = "none";
 
-            const response = await fetch("/api/get-blogs/");
+            let url = "/api/get-blogs/";
+
+            if (month !== null && year !== null) {
+                url += `?month=${month + 1}&year=${year}`;
+            }
+
+            const response = await fetch(url, {
+                cache: "no-store"
+            });
             if (!response.ok) throw new Error("Failed to fetch blogs.");
 
             const data = await response.json();
@@ -111,9 +121,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             allBlogs = data.blogs;
-            buildCalendar(allBlogs);
-            setDefaultMonth();
-            filterBlogs();
+
+            // 🔥 IMPORTANT: only build calendar once
+            if (month === null && year === null) {
+                buildCalendar(allBlogs);
+                setDefaultMonth();
+            }
+
+            renderBlogs(allBlogs);
+
         } catch (err) {
             console.error("Error fetching blogs:", err);
             loadingSpinner.style.display = "none";
@@ -213,7 +229,10 @@ document.addEventListener("DOMContentLoaded", () => {
             dropdown.addEventListener("click", (e) => {
                 e.stopPropagation();
             });
+            console.log("BLOG DATA:", blog);  // ✅ HERE
+
         });
+
     }
 
 
@@ -449,5 +468,16 @@ document.addEventListener("DOMContentLoaded", () => {
     monthSelect.addEventListener("change", filterBlogs);
     yearSelect.addEventListener("change", filterBlogs);
     // Init
-    fetchBlogs();
+    async function initBlogs() {
+        // First load (no filters) → just to build calendar
+        await fetchBlogs();
+
+        // Then load selected month properly
+        const month = parseInt(monthSelect.value);
+        const year = parseInt(yearSelect.value);
+
+        fetchBlogs(month, year);
+    }
+
+    initBlogs();
 });

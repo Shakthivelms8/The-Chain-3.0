@@ -12,6 +12,7 @@ urlpatterns = [
     path('community/', views.community_view, name='community'),
     path('goalsheet/', views.goalsheet_view, name='goalsheet'),
     path('library/', views.library_view, name='library'),
+    path('download/', views.download_view, name='download'),
 
 
     path('fgp/', views.fgp_view, name='fgp'),
@@ -45,7 +46,9 @@ urlpatterns = [
     path('blogs/', views.blogs, name='blogs'),  # 👈 new route
     path("api/get-blogs/", views.get_blogs, name="get_blogs"),
     path("api/rephrase/", views.rephrase_text, name="rephrase_text"),
+    path("api/rephrase-status/", views.rephrase_status),
     path('api/save-goalsheet/', views.save_goalsheet, name='save_goalsheet'),
+    path("api/goalsheet-status/", views.goalsheet_status),
     path('api/get-goalsheet/', views.get_goalsheet, name='get_goalsheet'),
     path("api/generate-library/", views.generate_library, name="generate_library"),
     path("api/refresh-library/", views.refresh_library, name="refresh_library"),
@@ -63,5 +66,8 @@ urlpatterns = [
     path("api/send-otp/", views.send_otp),
     path("api/verify-otp/", views.verify_otp),
     path("api/profile-completion/", views.profile_completion_status),
+    path("api/community-poll/", views.community_poll),
+    path("api/community-poll-stats/", views.community_poll_stats),
+    path("api/community-poll-status/", views.community_poll_status),
     
 ] 

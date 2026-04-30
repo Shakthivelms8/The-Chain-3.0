@@ -119,3 +119,243 @@ p {
 }
 
 
+/* MODAL BACKDROP */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 3000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* MODAL CONTENT */
+.modal-content {
+    width: 90%;
+    max-width: 600px;
+
+    /* 🔥 CORE FIX */
+    max-height: 80vh;
+    overflow-y: auto;
+
+    padding: 24px;
+    position: relative;
+
+    background: rgba(11, 20, 18, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+
+    color: #e6e6e6;
+
+    /* Smooth scroll */
+    scroll-behavior: smooth;
+
+    /* Premium inner fade effect */
+    box-shadow: 
+        inset 0 20px 20px -20px rgba(0,0,0,0.6),
+        inset 0 -20px 20px -20px rgba(0,0,0,0.6);
+}
+
+/* HIDE MODAL */
+.hidden {
+    display: none;
+}
+
+/* CLOSE BUTTON */
+.close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 22px;
+    cursor: pointer;
+    color: #cfcfcf;
+    transition: 0.2s ease;
+}
+
+.close:hover {
+    color: #ffffff;
+}
+
+/* ===== SCROLLBAR STYLING ===== */
+
+/* Chrome, Edge, Safari */
+.modal-content::-webkit-scrollbar {
+    width: 4px;
+}
+
+.modal-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal-content::-webkit-scrollbar-thumb {
+    background: rgba(197, 164, 109, 0.5);
+    border-radius: 10px;
+}
+
+.modal-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(197, 164, 109, 0.8);
+}
+
+/* Firefox */
+.modal-content {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(197, 164, 109, 0.5) transparent;
+}
+
+/* 🔒 Lock background scroll */
+.no-scroll {
+    overflow: hidden;
+}
+
+.closing {
+    margin-top: 80px;
+    padding: 60px 20px;
+    text-align: center;
+
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.closing h2 {
+    font-size: 26px;
+    font-weight: 500;
+    color: #e6e6e6;
+    margin-bottom: 12px;
+}
+
+.closing p {
+    color: #9aa3a0;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.closing-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.contact-minimal {
+    margin: 120px auto 80px;
+    text-align: center;
+    max-width: 600px;
+    opacity: 0.8;
+}
+
+.contact-line {
+    font-size: 1rem;
+    color: #9fb3a8;
+    margin-bottom: 15px;
+}
+
+.contact-link {
+    background: none;
+    border: none;
+    color: #C49B66;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.contact-link:hover {
+    letter-spacing: 1px;
+    opacity: 1;
+}
+
+.contact-items {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #cfd8d3;
+    font-size: 0.95rem;
+    transition: all 0.25s ease;
+}
+
+.contact-item img {
+    width: 20px;
+    height: 20px;
+    opacity: 0.8;
+}
+
+.contact-item:hover {
+    color: #C49B66;
+    transform: translateX(4px);
+}
+
+.contact-item:hover img {
+    opacity: 1;
+}
+
+#install-app-btn {
+    margin-top: 10px;
+    
+}
+
+/* Hide install button inside PWA immediately */
+@media (display-mode: standalone) {
+    #install-app-btn {
+        display: none !important;
+    }
+}
+
+/* ============================= */
+/* 📱 MOBILE RESPONSIVENESS */
+/* ============================= */
+
+@media (max-width: 768px) {
+
+    /* Modal spacing */
+    .modal-content {
+        width: 92%;
+        padding: 18px;
+        border-radius: 14px;
+    }
+
+    /* Contact items tighter */
+    .contact-items {
+        gap: 12px;
+    }
+
+    .contact-item {
+        font-size: 0.9rem;
+        gap: 10px;
+    }
+
+    .contact-item img {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Minimal contact section */
+    .contact-minimal {
+        margin: 80px auto 60px;
+        padding: 0 16px;
+    }
+
+    .contact-line {
+        font-size: 0.9rem;
+    }
+
+    .contact-link {
+        font-size: 0.95rem;
+    }
+}

@@ -29,7 +29,14 @@
                 <li><a href="{% url 'library' %}"> <span class="sidebar-text">The Library</span></a></li>
                 <li><a href="{% url 'reports' %}"> <span class="sidebar-text">Reports</span></a></li>
                 <li><a href="{% url 'community' %}"> <span class="sidebar-text">Community</span></a></li>
-
+                <li>
+                    <button type="button"
+                            id="install-app-btn"
+                            class="sidebar-install-btn"
+                            onclick="window.open('/download/', '_blank')">
+                        ⬇ Install App
+                    </button>
+                </li>
 
             </ul>
         </nav>
@@ -39,6 +46,7 @@
     <div id="main">
         <header id="header">
             <div class="app-name">THE CHAIN</div>
+
             <!-- Profile section -->
             <div id="profile-section" style="cursor: pointer; display: flex; align-items: center;">
                 <div id="profile-icon">
